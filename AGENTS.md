@@ -10,3 +10,7 @@ Start with MECHANICS.md and the relevant section of ARCHITECTURE.md. Read docs/d
 - MECHANICS.md owns gameplay. ARCHITECTURE.md owns engineering constraints. Design questions belong in the queue. Reserve TODO.md for implementation work Justin explicitly requests. Once catalogs exist, they own individual records and tuning values. English locale files own shipped copy.
 - DUELLO is a reference implementation. Keep this repository self-contained. Adapt project procedures locally as they become relevant. Reuse the external artist and localizer workflows with slopdev-specific inputs.
 - A design discussion authorizes design work. Begin implementation when requested. Preserve unrelated local changes.
+
+## Git and GitHub
+
+Read the shared [github-workflow skill](.claude/skills/github-workflow/SKILL.md) before running any `git` or `gh` command. Announce branch switches. Use a fresh `up-N` branch for each squash PR. Leave changes unstaged for review until asked to commit or publish.
