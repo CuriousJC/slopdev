@@ -14,6 +14,8 @@ Read [architecture](ARCHITECTURE.md), [design questions and experiments](docs/de
 
 The player should enjoy reading the studio, predicting where an investment pays off, and watching it work. Manual Marketing stays available. The intention is an active incremental with light automation. Thinking through research while the studio runs should feel productive. Every expansion requires the player's authorization. Once authorized, workers perform their jobs automatically. The player owns the consequences all the way to the final conversion.
 
+**Playtest goal.** In a mature studio, players should spend more time weighing investments, reading Research and watching production than pressing Marketing. Check whether light clickers stay engaged between purchases. Give each investment a turn as the attractive choice, from adding another agent to buying a stronger generation, improving existing agents through research or hiring a human to amplify their work.
+
 **Working targets.** About US $4.99. A satisfying first trip to an ending. Three hours was an early estimate. Let the content and measured play determine duration. The first human hire around 60–90 minutes is equally provisional. There is no established replay, prestige or reset system. Partial offline earnings are a candidate for late research. Full passive play falls outside the current direction.
 
 ## 2. From launch to the second sale
@@ -22,7 +24,7 @@ The player should enjoy reading the studio, predicting where an investment pays 
 
 > congratulations, you've sold your first ai generated game and earned your first slop-token
 
-The opening award represents a sale already made. Start with one completed game, one credited slop-token, one working slop-engineer and game #2 underway. Both header bars move from the outset. A returning studio resumes its existing progress. Engineering starts researched under the current research model.
+The opening award represents a sale already made. Start with one completed game, one credited slop-token, one paid-for, working slop-engineer and game #2 underway. Both header bars move from the outset. A returning studio resumes its existing progress. Engineering starts researched under the current research model.
 
 The catalog supplies slow automatic sale progress. The player can immediately click Marketing. Each click launches a visible delivery. An active player should be able to afford another pig soon. The first genuine choice is a second engineer versus researching Marketing and hiring the first marketer. Compare the whole cost to get each working. Marketing research alone opens the tile.
 
@@ -49,9 +51,13 @@ Base tokens per sale equal completed games at payout. One game yields one, two y
 
 Operations is a growing web of clickable medallions and glowing routes. Fit more of it on screen as the studio expands. Each worker type and tier has a medallion and an owned count. Clicking it opens a glossy nearby bubble with controls for buying more. A player should see the price, change in output and recurring cost before committing. Details belong on hover or equivalent focus. Every displayed total should be explainable from its contributors.
 
-Every completed research purchase visibly changes Operations. A newly researched type fades into view at zero owned with a route drawing toward the affected system. Hiring activates its output. A change to an existing capability can emphasize its affected routes and visibly alter traffic. The original interaction returns automatically to Operations after research. The alternative of staying to buy several technologies is under discussion.
+Every completed research purchase visibly changes Operations. A newly researched type fades into view at zero owned with a route drawing toward the affected system. Hiring activates its output. A change to an existing capability can emphasize its affected routes and visibly alter traffic. The working design returns automatically to Operations after research. The alternative of staying to buy several technologies is under discussion.
+
+**Example.** With Marketing researched and zero marketers hired, the player can research and hire a slop-artist. The artist helps engineering immediately. Hiring the first marketer visibly activates the artist's sales route. The player pays for that artist only once.
 
 ### Blips and feedback
+
+The first pig coin teaches the sight and sound of success. Keep that coin recognizable even in a flood of transactions. A tiny manual delivery alongside all that machinery is part of the joke.
 
 - Only arriving blips advance a bar. A manual click reacts locally and launches immediately. Its progress registers on arrival. Passive progress also needs a visible source.
 - A modifier can sit inline. A blip grows smoothly through it and arrives on the original schedule. As an example, +2 leaves a marketer and +4 arrives after amplification. A modifier's exact contribution must be inspectable.
@@ -88,6 +94,8 @@ Software agents are pigs. Physical robots are slop-machines. Humans arrive after
 
 **Decisions.** A horizontally scrolling prerequisite graph grows to the right. There are multiple legal investment orders. Most branches converge before the end. Research completion alone satisfies research dependencies. Ownership counts affect operational output and explicit purchase recipes.
 
+**Experience goal.** Reach the ending with a nearly full research tree. Branches can converge while leaving entire optional chains untouched. Compare how much research the shortest legal route skips with typical playthroughs before setting a target percentage.
+
 Engineering and Marketing are the two root technologies. Engineering starts complete. Researching Marketing satisfies the second prerequisite for Slop-Artist even at zero marketers. This reveals the artist for research. Paying for that research adds its Operations tile. Buying an artist is a separate transaction. Human hiring and later industrial expansion need additional intervening research. The full sequence is open.
 
 Distant nodes and routes disappear into fog. Near locked nodes use silhouettes derived from their actual artwork. Keep names and effects hidden. As prerequisites complete, reveal the actual artwork gradually. The End becomes identifiable only after the penultimate research. Preserve surprise in achievement descriptions and other previews too.
@@ -100,9 +108,11 @@ Distant nodes and routes disappear into fog. Near locked nodes use silhouettes d
 
 **Example.** A machine absorbs two of five engineers. Three keep drawing wages. The other two contributions persist under the machine, exactly once. The machine's own cost is accounted for separately. Whether a later upgrade improves inherited bonuses needs a rule.
 
-The population display eventually shows eight billion possible consumers bleeding into a red region of meat slaves. The shift should be obvious while sales can keep growing. The economic impact becomes noticeable when very few consumers remain. The collapse is quick. The player knowingly authorizes the final conversion. Zero consumers means zero further sales. The closing message explicitly ties the destruction of demand to optimizing slop-tokens.
+Preserve the effective benefit across its original scope. Two absorbed marketers who amplified every eligible marketing pig must still benefit all those pigs across generations, even if the machine itself produces build work. Before purchase, show the number consumed by profession, bonuses retained, wages eliminated, machine upkeep and net recurring change. Total costs can rise even as payroll falls.
 
-**Candidates.** A senator purchase reveals the meter. Clearing forests, draining a lake, building orbital datacenters and sending robotic workers into mines escalate the joke. The exact order, acquisition batches and population accounting are open. One proposal removes people from demand at hire, then transfers them between employed and consumed without a second subtraction. Reserve the final consumer conversion for the player's explicit action. Test a last Marketing click reporting zero reach and the familiar sound of coins falling silent.
+The population display eventually shows eight billion possible consumers bleeding into a red region of meat slaves. Give the player a long, visible warning as consumers disappear while sales can still grow. The economic impact becomes noticeable when very few consumers remain. The collapse is quick. The player sees the consequences before deliberately authorizing the final conversion. Zero consumers means zero further sales. The closing message explicitly ties the destruction of demand to optimizing slop-tokens. Follow the ending with a studio recap linking the size of the catalog, lifetime earnings and research progress to the loss of the last customer. Keep the three-click demo's reward summary separate.
+
+**Candidates.** The first political recruit could be a willing participant, perhaps a senator whose purchase reveals the meter. Later, physical machines could force consumers into silicon mining. Clearing forests, draining a lake, and building orbital datacenters escalate the joke. The exact order, acquisition batches and population accounting are open. One proposal removes people from demand at hire, then transfers them between employed and consumed without a second subtraction. Reserve the final consumer conversion for the player's explicit action. Test a last Marketing click reporting zero reach and the familiar sound of coins falling silent.
 
 ## 9. Achievements and profiles
 

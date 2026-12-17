@@ -17,12 +17,26 @@ const (
 )
 
 type Machine struct {
-	Version, Volume int
-	Fullscreen      bool
-	Language        string
+	Version, Volume         int
+	Active, Sounds          int
+	MusicMuted, SoundsMuted bool
+	PadStyle                int
+	Fullscreen              bool
+	Language                string
 }
+
+// Finale is present only once the last consumer is eligible for conversion.
+// A zero remaining count is terminal, including after reload.
+type Finale struct {
+	Consumers              int64
+	Games, TokensEarned    int64
+	Research, Technologies int
+}
+
 type Player struct {
+	Finale          *Finale `json:",omitempty"`
 	Version, Clicks int
+	Confirm, Cancel int // face button indices, zero pair selects the defaults
 	Language        string
 	Awards          map[string]bool
 }
@@ -62,15 +76,15 @@ func write(path string, v any) error {
 }
 
 func (s Store) Machine() (Machine, error) {
-	var m Machine
+	m := Machine{Sounds: 35}
 	path := filepath.Join(s.Root, "machine.json")
 	if err := read(path, &m); errors.Is(err, os.ErrNotExist) {
-		return Machine{1, 35, false, "en"}, nil
+		return Machine{Version: 1, Volume: 35, Sounds: 35}, nil
 	} else if err != nil {
 		return m, err
 	}
 
-	if m.Version != 1 || m.Volume < 0 || m.Volume > 100 {
+	if m.Version != 1 || m.Volume < 0 || m.Volume > 100 || m.Sounds < 0 || m.Sounds > 100 || m.PadStyle < 0 || m.PadStyle > 2 {
 		return m, fmt.Errorf("invalid machine settings in %s", path)
 	}
 	return m, nil
@@ -86,12 +100,18 @@ func (s Store) Player(slot int, lang string) (Player, bool, error) {
 	var p Player
 	path := s.path(slot)
 	if err := read(path, &p); errors.Is(err, os.ErrNotExist) {
-		return Player{1, 0, lang, map[string]bool{}}, false, nil
+		return Player{Version: 1, Cancel: 1, Language: lang, Awards: map[string]bool{}}, false, nil
 	} else if err != nil {
 		return p, false, err
 	}
 	if p.Version != 1 || p.Clicks < 0 || p.Clicks > DemoGoal {
 		return p, false, fmt.Errorf("invalid player record in %s", path)
+	}
+	if end := p.Finale; end != nil && (end.Consumers < 0 || end.Consumers > 1 || end.Games < 1 || end.TokensEarned < 0 || end.Research < 0 || end.Research > end.Technologies) {
+		return p, false, fmt.Errorf("invalid studio ending in %s", path)
+	}
+	if p.Confirm < 0 || p.Confirm > 3 || p.Cancel < 0 || p.Cancel > 3 || p.Confirm == p.Cancel {
+		p.Confirm, p.Cancel = 0, 1
 	}
 	if p.Awards == nil {
 		p.Awards = map[string]bool{}
@@ -100,3 +120,10 @@ func (s Store) Player(slot int, lang string) (Player, bool, error) {
 }
 
 func (s Store) SavePlayer(slot int, p Player) error { return write(s.path(slot), p) }
+
+func (m Machine) MusicLevel() int {
+	if m.MusicMuted {
+		return 0
+	}
+	return m.Volume
+}
