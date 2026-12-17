@@ -10,7 +10,7 @@ import (
 type Input struct {
 	Point                                 image.Point
 	Click, Accept, Back, Held, Pad, Debug bool
-	DX, DY, Tab                           int
+	Face, DX, DY, Tab                     int
 }
 type devices struct{ stick image.Point }
 
@@ -79,11 +79,14 @@ func (d *devices) poll() Input {
 		if press(ebiten.StandardGamepadButtonLeftBottom) {
 			in.DY, in.Pad = 1, true
 		}
-		if press(ebiten.StandardGamepadButtonRightBottom) {
-			in.Accept, in.Pad = true, true
-		}
-		if press(ebiten.StandardGamepadButtonRightRight) {
-			in.Back, in.Pad = true, true
+		for i, b := range []ebiten.StandardGamepadButton{ebiten.StandardGamepadButtonRightBottom, ebiten.StandardGamepadButtonRightRight, ebiten.StandardGamepadButtonRightLeft, ebiten.StandardGamepadButtonRightTop} {
+			if press(b) {
+				in.Face = i + 1
+				in.Pad = true
+				in.Accept = i == 0
+				in.Back = i == 1
+				break
+			}
 		}
 		break
 	}

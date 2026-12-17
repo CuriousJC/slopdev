@@ -39,9 +39,29 @@ func (r *review) Draw(dst *ebiten.Image) {
 		return
 	}
 	r.finished = true
-	sheet := ebiten.NewImage(1280, 1440)
-	for i, ids := range [][]string{nil, {"profiles"}, {"1"}, {"research"}, {"settings", "language"}, {"back", "operations", "sling", "sling"}, {"sling"}, {"achievements"}} {
+
+	routes := [][]string{
+		{"lang-en"}, {"profiles"}, {"1", "language"}, {"lang-en", "settings"},
+		{"tab-controls"}, {"tab-credits"}, {"statement"}, {"back", "quit"}, {"back", "back", "play"},
+		{"research"}, {"settings", "language", "lang-es"}, {"back", "operations", "sling", "sling", "sling"}, {"achievements"}, {"back", "demo-recap"}, {"back", "title", "language", "lang-en"},
+		{"preview", "play"}, {"confirm-end"}, {"convert"}, {"recap"}, {"fault"},
+	}
+	sheet := ebiten.NewImage(1280, ((len(routes)+1)/2)*360)
+	for i, ids := range routes {
 		for _, id := range ids {
+			switch id {
+			case "preview":
+				r.frame.Player().Finale = previewFinale()
+				continue
+			case "fault":
+				// Simulate a missing renderer. Recover and draw with the fallback on the next frame.
+				r.renderer.Art = nil
+				r.app.Draw(dst)
+				if r.failure == nil || r.failure.Fault.Path == "" {
+					panic("missing draw report")
+				}
+				continue
+			}
 			found := false
 			for _, b := range r.frame.Page().Buttons {
 				if b.ID != id {
@@ -59,6 +79,9 @@ func (r *review) Draw(dst *ebiten.Image) {
 			}
 		}
 		r.app.Draw(dst)
+		if r.failure != nil && ids[0] != "fault" {
+			panic("unexpected crash in review")
+		}
 		op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
 		op.GeoM.Scale(1.0/3, 1.0/3)
 		op.GeoM.Translate(float64(i%2*640), float64(i/2*360))
@@ -80,8 +103,9 @@ func (r *review) Draw(dst *ebiten.Image) {
 
 func TestReview(t *testing.T) {
 	r := &review{}
+	r.root = t.TempDir()
 	var err error
-	r.frame, err = game.New(profile.Store{Root: t.TempDir()})
+	r.frame, err = game.New(profile.Store{Root: r.root})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -19,3 +19,11 @@ func TestSplash(t *testing.T) {
 		}
 	}
 }
+
+func TestWindowSize(t *testing.T) {
+	for _, c := range [][4]int{{0, 0, 1440, 810}, {1920, 1080, 1680, 945}, {1952, 1176, 1920, 1080}, {1951, 1176, 1680, 945}, {2560, 1440, 1920, 1080}, {320, 240, 480, 270}} {
+		if w, h := fitWindow(c[0], c[1]); w != c[2] || h != c[3] {
+			t.Errorf("%v: got %d x %d", c, w, h)
+		}
+	}
+}

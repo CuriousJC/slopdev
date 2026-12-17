@@ -14,12 +14,17 @@ import (
 const Width, Height = 1920, 1080
 
 type Button struct {
-	ID, Label, Tip string
-	Rect           image.Rectangle
-	Primary        bool
+	ID, Label, Tip    string
+	Rect              image.Rectangle
+	Primary, Selected bool
+	Kind              string
+	Value             int
 }
 
 func (b Button) Contains(p image.Point) bool {
+	if b.Kind != "" {
+		return p.In(b.Rect)
+	}
 	r := b.Rect.Dy() / 2
 	dx := p.X - max(b.Rect.Min.X+r, min(p.X, b.Rect.Max.X-r))
 	dy := p.Y - b.Rect.Min.Y - r
@@ -27,9 +32,10 @@ func (b Button) Contains(p image.Point) bool {
 }
 
 type Page struct {
-	Buttons []Button
-	Labels  []Label
-	Modal   bool
+	Credits            bool
+	Buttons            []Button
+	Labels             []Label
+	Modal, Wide, Front bool
 }
 type Label struct {
 	Value             string
@@ -38,7 +44,17 @@ type Label struct {
 }
 
 func (p *Page) Add(id, label string, x, y, w, h int, primary bool, tip string) {
-	p.Buttons = append(p.Buttons, Button{id, label, tip, image.Rect(x-w/2, y-h/2, x+w/2, y+h/2), primary})
+	kind := ""
+	if label == "" {
+		kind = "icon"
+	}
+	p.Buttons = append(p.Buttons, Button{ID: id, Label: label, Tip: tip, Rect: image.Rect(x-w/2, y-h/2, x+w/2, y+h/2), Primary: primary, Kind: kind})
+}
+func (p *Page) Toggle(id string, x, y int, on bool) {
+	p.Buttons = append(p.Buttons, Button{ID: id, Rect: image.Rect(x-24, y-24, x+24, y+24), Kind: "toggle", Selected: on})
+}
+func (p *Page) Slider(id string, x, y, v int, muted bool) {
+	p.Buttons = append(p.Buttons, Button{ID: id, Rect: image.Rect(x-230, y-28, x+230, y+28), Kind: "slider", Value: v, Selected: !muted})
 }
 
 func (p *Page) Say(s string, x, y, size, limit int, gold bool) {
@@ -87,8 +103,9 @@ func pill(dst *ebiten.Image, b image.Rectangle, c color.RGBA) {
 }
 
 type Renderer struct {
-	Art  *ebiten.Image
-	Font *text.GoTextFaceSource
+	Art   *ebiten.Image
+	Icons map[string]*ebiten.Image
+	Font  *text.GoTextFaceSource
 }
 
 func (r Renderer) print(dst *ebiten.Image, l Label, c color.RGBA) {
@@ -105,11 +122,20 @@ func (r Renderer) print(dst *ebiten.Image, l Label, c color.RGBA) {
 	text.Draw(dst, l.Value, f, op)
 }
 
-func (r Renderer) Background(dst *ebiten.Image, header bool) {
+func (r Renderer) Background(dst *ebiten.Image, header, front bool) {
 	dst.Fill(navy)
 	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
 	scale := float64(Width) / float64(r.Art.Bounds().Dx())
 	op.GeoM.Scale(scale, scale)
+	if front {
+		dst.DrawImage(r.Art, op)
+		// Fade the lower edge of the capsule into the menu and footer.
+		for y := 330; y < Height; y += 5 {
+			alpha := min(255, (y-330)*255/570)
+			vector.FillRect(dst, 0, float32(y), Width, 5, color.NRGBA{R: navy.R, G: navy.G, B: navy.B, A: uint8(alpha)}, false)
+		}
+		return
+	}
 	if header {
 		op.GeoM.Translate(0, 90)
 	}
@@ -119,10 +145,23 @@ func (r Renderer) Background(dst *ebiten.Image, header bool) {
 }
 
 func (r Renderer) Draw(dst *ebiten.Image, p Page, focus int, held, debug bool) {
-	if p.Modal {
+	if p.Wide {
+		dst.Fill(navy)
+		vector.FillRect(dst, 660, 48, 1200, 984, panel, false)
+		vector.FillRect(dst, 660, 48, 6, 984, blue, false)
+	} else if p.Modal {
 		vector.FillRect(dst, 0, 0, Width, Height, color.RGBA{8, 19, 38, 204}, false)
 		vector.FillRect(dst, 321, 91, 1278, 898, blue, false)
 		vector.FillRect(dst, 328, 98, 1264, 884, navy, false)
+	}
+	if p.Credits {
+		for i, key := range []string{"rainbow", "vitae"} {
+			icon := r.Icons[key]
+			op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
+			op.GeoM.Scale(34/float64(icon.Bounds().Dx()), 34/float64(icon.Bounds().Dy()))
+			op.GeoM.Translate(float64(747+i*520), 252)
+			dst.DrawImage(icon, op)
+		}
 	}
 	for _, l := range p.Labels {
 		c := white
@@ -133,26 +172,37 @@ func (r Renderer) Draw(dst *ebiten.Image, p Page, focus int, held, debug bool) {
 	}
 	for i, b := range p.Buttons {
 		box := b.Rect
-		fill, ink, shade := panel, white, color.RGBA{7, 19, 44, 255}
-		if b.Primary {
-			fill, ink, shade = gold, navy, color.RGBA{183, 107, 4, 255}
-		}
-		if i == focus {
-			pill(dst, box.Inset(-8).Add(image.Pt(0, 4)), white)
-			if b.Primary {
-				fill = color.RGBA{255, 229, 95, 255}
-			} else {
+		if b.Kind != "" {
+			r.control(dst, b, i == focus)
+		} else {
+			fill, ink, shade := panel, white, color.RGBA{7, 19, 44, 255}
+			if p.Wide && box.Min.X > 660 {
+				fill = navy
+			}
+			if b.Selected {
 				fill = blue
 			}
+			if b.Primary {
+				fill, ink, shade = gold, navy, color.RGBA{183, 107, 4, 255}
+			}
+			if i == focus {
+				pill(dst, box.Inset(-8).Add(image.Pt(0, 4)), white)
+				if b.Primary {
+					fill = color.RGBA{255, 229, 95, 255}
+				} else {
+					fill = blue
+				}
+			}
+			pill(dst, box.Add(image.Pt(0, 8)), shade)
+			if i == focus && held {
+				box = box.Add(image.Pt(0, 6))
+			}
+			pill(dst, box, fill)
+			center := box.Min.Add(box.Max).Div(2)
+			r.print(dst, Label{b.Label, center.X, center.Y, max(26, box.Dy()*43/100), box.Dx() - 58, false}, ink)
 		}
-		pill(dst, box.Add(image.Pt(0, 8)), shade)
-		if i == focus && held {
-			box = box.Add(image.Pt(0, 6))
-		}
-		pill(dst, box, fill)
-		center := box.Min.Add(box.Max).Div(2)
-		r.print(dst, Label{b.Label, center.X, center.Y, box.Dy() * 43 / 100, box.Dx() - 58, false}, ink)
 		if debug {
+			center := box.Min.Add(box.Max).Div(2)
 			vector.StrokeRect(dst, float32(box.Min.X), float32(box.Min.Y), float32(box.Dx()), float32(box.Dy()), 3, gold, false)
 			r.print(dst, Label{b.ID, center.X, box.Min.Y - 16, 24, box.Dx(), false}, gold)
 		}
@@ -167,4 +217,48 @@ func (r Renderer) Notice(dst *ebiten.Image, s string, y int) {
 func Bar(dst *ebiten.Image) {
 	vector.FillRect(dst, 0, 0, Width, 126, navy, false)
 	vector.FillRect(dst, 0, 126, Width, 5, blue, false)
+}
+
+func (r Renderer) control(dst *ebiten.Image, b Button, focus bool) {
+	box := b.Rect
+	x, y, w, h := float32(box.Min.X), float32(box.Min.Y), float32(box.Dx()), float32(box.Dy())
+	if focus {
+		vector.StrokeRect(dst, x-5, y-5, w+10, h+10, 4, white, true)
+	}
+	switch b.Kind {
+	case "icon":
+		fill := panel
+		if focus {
+			fill = blue
+		}
+		vector.FillRect(dst, x, y, w, h, fill, false)
+		icon := r.Icons[b.ID]
+		op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
+		op.GeoM.Scale(48/float64(icon.Bounds().Dx()), 48/float64(icon.Bounds().Dy()))
+		op.GeoM.Translate(float64(x+10), float64(y+10))
+		dst.DrawImage(icon, op)
+	case "toggle":
+		vector.FillRect(dst, x, y, w, h, navy, false)
+		vector.StrokeRect(dst, x, y, w, h, 3, blue, true)
+		if b.Selected {
+			vector.StrokeLine(dst, x+9, y+24, x+20, y+35, 6, gold, true)
+			vector.StrokeLine(dst, x+20, y+35, x+40, y+11, 6, gold, true)
+		}
+	case "slider":
+		c := gold
+		if !b.Selected {
+			c = color.RGBA{120, 147, 180, 255}
+		}
+		y += h / 2
+		level := w * float32(b.Value) / 100
+		vector.FillRect(dst, x, y-7, w, 14, navy, false)
+		vector.FillRect(dst, x, y-7, level, 14, c, false)
+		vector.FillCircle(dst, x+level, y, 17, c, true)
+	}
+}
+
+// The crash screen never reads the studio artwork or the failed scene.
+func (r Renderer) DrawFault(dst *ebiten.Image, p Page, focus int) {
+	dst.Fill(navy)
+	r.Draw(dst, p, focus, false, false)
 }
