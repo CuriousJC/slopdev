@@ -1,0 +1,4 @@
+# Match gofmt on Windows checkouts.
+*.go text eol=lf
+*.png binary
+*.mid binary

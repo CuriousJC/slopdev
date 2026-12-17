@@ -6,7 +6,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/audio"
 )
 
-func Start(midi []byte) (*audio.Player, error) {
+func Start(midi []byte, volume int) (*audio.Player, error) {
 	score, err := parseSMF(midi)
 	if err != nil {
 		return nil, err
@@ -17,7 +17,7 @@ func Start(midi []byte) (*audio.Player, error) {
 	if err != nil {
 		return nil, err
 	}
-	p.SetVolume(0.35 * 0.2)
+	p.SetVolume(float64(volume) * 0.002)
 	p.Play()
 	return p, nil
 }

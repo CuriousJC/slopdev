@@ -3,29 +3,30 @@ package main
 import (
 	"bytes"
 	"embed"
-	"encoding/json"
+	"flag"
 	"fmt"
-	"image"
-	"image/color"
 	"image/png"
 	"log"
+	"os"
+	"path/filepath"
 
+	"github.com/curiousjc/slopdev/internal/crashlog"
+	"github.com/curiousjc/slopdev/internal/game"
 	"github.com/curiousjc/slopdev/internal/music"
+	"github.com/curiousjc/slopdev/internal/profile"
+	"github.com/curiousjc/slopdev/internal/ui"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/audio"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"github.com/hajimehoshi/ebiten/v2/vector"
 	"golang.org/x/image/font/gofont/gobold"
 )
 
 const (
-	width  = 1920
-	height = 1080
-	goal   = 3
+	width  = ui.Width
+	height = ui.Height
 )
 
-//go:embed assets/splash-*.png assets/duello.mid docs/art/capsule.png data/lang/en/ui.json
+//go:embed assets/splash-*.png assets/duello.mid docs/art/capsule.png
 var files embed.FS
 
 func read(path string) []byte {
@@ -44,130 +45,112 @@ func picture(path string) *ebiten.Image {
 	return ebiten.NewImageFromImage(img)
 }
 
-type game struct {
-	boot    *splash
-	player  *audio.Player
-	art     *ebiten.Image
-	face    *text.GoTextFaceSource
-	words   struct{ Button, Reward string }
-	clicks  int
-	hover   bool
-	loadErr error
+type app struct {
+	boot     *splash
+	frame    *game.Frame
+	player   *audio.Player
+	renderer ui.Renderer
+	loadErr  error
 }
 
-func newGame() *game {
-	s := &splash{
+func (a *app) load() {
+	defer close(a.boot.loaded)
+	defer func() {
+		if v := recover(); v != nil {
+			a.loadErr = fmt.Errorf("loader: %v", v)
+		}
+	}()
+	var err error
+	a.player, err = music.Start(read("assets/duello.mid"), a.frame.Machine.Volume)
+	if err != nil {
+		log.Print(err)
+	}
+	a.renderer.Art = picture("docs/art/capsule.png")
+	a.renderer.Font, a.loadErr = text.NewGoTextFaceSource(bytes.NewReader(gobold.TTF))
+}
+
+func (a *app) Update() error {
+	if a.boot != nil {
+		if a.boot.update() {
+			a.boot = nil
+			return a.loadErr
+		}
+		return nil
+	}
+	before := a.frame.Machine
+	if err := a.frame.Update(); err != nil {
+		return err
+	}
+	if a.frame.Machine.Volume != before.Volume && a.player != nil {
+		a.player.SetVolume(float64(a.frame.Machine.Volume) * 0.002)
+	}
+	if a.frame.Machine.Fullscreen != before.Fullscreen {
+		ebiten.SetFullscreen(a.frame.Machine.Fullscreen)
+	}
+	return nil
+}
+
+func (a *app) Layout(int, int) (int, int) { return width, height }
+
+func (a *app) Draw(dst *ebiten.Image) {
+	if a.boot != nil {
+		a.boot.draw(dst)
+		return
+	}
+	a.frame.Draw(dst, a.renderer)
+}
+
+func (a *app) start() {
+	a.boot = &splash{
 		loaded:  make(chan struct{}),
 		bulbOff: picture("assets/splash-bulb-off.png"),
 		bulbOn:  picture("assets/splash-bulb-on.png"),
 		logo:    picture("assets/splash-logo.png"),
 		canvas:  ebiten.NewImage(width/splashPixel, height/splashPixel),
 	}
-	g := &game{boot: s}
-	go func() {
-		defer close(s.loaded)
-		var err error
-		g.player, err = music.Start(read("assets/duello.mid"))
-		if err != nil {
-			log.Print(err)
-		}
-		g.art = picture("docs/art/capsule.png")
-		if err := json.Unmarshal(read("data/lang/en/ui.json"), &g.words); err != nil {
-			g.loadErr = err
-			return
-		}
+	go a.load()
+}
 
-		g.face, g.loadErr = text.NewGoTextFaceSource(bytes.NewReader(gobold.TTF))
+func run(root string) (err error) {
+	a := &app{}
+	defer func() {
+		screen := "startup"
+		if a.frame != nil {
+			screen = string(a.frame.Screen)
+		}
+		if a.boot != nil {
+			screen = "splash"
+		}
+		if v := recover(); v != nil {
+			crashlog.Report(root, screen, v)
+			err = fmt.Errorf("%v", v)
+		} else if err != nil {
+			crashlog.Report(root, screen, err)
+		}
 	}()
-	return g
-}
-
-var button = image.Rect(630, 892, 1290, 1028)
-
-func (g *game) input(x, y int, pressed bool) {
-	r := button.Dy() / 2
-	dx := x - max(button.Min.X+r, min(x, button.Max.X-r))
-	dy := y - (button.Min.Y + r)
-	g.hover = g.clicks < goal && dx*dx+dy*dy <= r*r
-	if g.hover && pressed {
-		g.clicks++
-		if g.clicks == goal {
-			g.hover = false
-		}
+	a.frame, err = game.New(profile.Store{Root: root})
+	if err != nil {
+		return err
 	}
-}
-
-func (g *game) Update() error {
-	if g.boot != nil {
-		if g.boot.update() {
-			g.boot = nil
-			return g.loadErr
-		}
-		return nil
-	}
-	x, y := ebiten.CursorPosition()
-	g.input(x, y, inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft))
-	if g.hover {
-		ebiten.SetCursorShape(ebiten.CursorShapePointer)
-	} else {
-		ebiten.SetCursorShape(ebiten.CursorShapeDefault)
-	}
-	return nil
-}
-
-func (g *game) Layout(int, int) (int, int) { return width, height }
-
-var navy = color.RGBA{16, 38, 75, 255}
-
-func pill(dst *ebiten.Image, y int, c color.RGBA) {
-	r := float32(button.Dy() / 2)
-	left, right := float32(button.Min.X)+r, float32(button.Max.X)-r
-	vector.FillRect(dst, left, float32(y), right-left, r*2, c, true)
-	for _, x := range []float32{left, right} {
-		vector.FillCircle(dst, x, float32(y)+r, r, c, true)
-	}
-}
-
-func (g *game) Draw(screen *ebiten.Image) {
-	if g.boot != nil {
-		g.boot.draw(screen)
-		return
-	}
-	screen.Fill(navy)
-	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
-	scale := float64(width) / float64(g.art.Bounds().Dx())
-	op.GeoM.Scale(scale, scale)
-	screen.DrawImage(g.art, op)
-	vector.FillRect(screen, 0, 840, width, 240, navy, false)
-	vector.FillRect(screen, 0, 840, width, 6, color.RGBA{21, 154, 255, 255}, false)
-	label, ink := g.words.Reward, color.RGBA{255, 211, 38, 255}
-	if g.clicks < goal {
-		label = fmt.Sprintf("%s    %d / %d", g.words.Button, g.clicks, goal)
-		fill := ink
-		ink = navy
-		y := button.Min.Y
-		if g.hover {
-			fill = color.RGBA{255, 228, 86, 255}
-			if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
-				y += 8
-			}
-		}
-		pill(screen, button.Min.Y+12, color.RGBA{180, 109, 5, 255})
-		pill(screen, y, fill)
-	}
-	opts := &text.DrawOptions{}
-	opts.GeoM.Translate(width/2, 960)
-	opts.PrimaryAlign = text.AlignCenter
-	opts.SecondaryAlign = text.AlignCenter
-	opts.ColorScale.ScaleWithColor(ink)
-	text.Draw(screen, label, &text.GoTextFace{Source: g.face, Size: 64}, opts)
-}
-
-func main() {
 	ebiten.SetWindowSize(1152, 648)
 	ebiten.SetWindowTitle("slopdev")
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
-	if err := ebiten.RunGame(newGame()); err != nil {
+	ebiten.SetFullscreen(a.frame.Machine.Fullscreen)
+	a.start()
+	return ebiten.RunGame(a)
+}
+
+func main() {
+	root := flag.String("save-dir", "", "override local save folder for testing")
+	flag.Parse()
+	if *root == "" {
+		dir, err := os.UserConfigDir()
+		if err != nil {
+			log.Fatal(err)
+		}
+		*root = filepath.Join(dir, "slopdev")
+	}
+	if err := run(*root); err != nil {
 		log.Fatal(err)
 	}
 }

@@ -2,11 +2,11 @@
 
 *sling slop. make money.*
 
-Ambivalent Systems · First design checkpoint · Pre-implementation
+Ambivalent Systems · Full game design · Button demo available
 
 Read [architecture](ARCHITECTURE.md), [design questions and experiments](docs/design-queue.md), [art direction](docs/art/README.md), and [copy bank](docs/copy-bank.md) alongside this document.
 
-**Status convention.** Decisions are accepted design intent. Targets guide experiments. Proposals are suggestions. Open items need a decision. Verification requires separate evidence from a build, scenario or playtest. No gameplay has been verified at this checkpoint.
+**Status convention.** Decisions are accepted design intent. Targets guide experiments. Proposals are suggestions. Open items need a decision. Verification requires separate evidence from a build, scenario or playtest. The [button demo](README.md) tests startup and interaction through a three-click reward. The planned opening below credits a sale already made. Demo clicks do not establish a Marketing rate or an extra opening payout.
 
 ## 1. Experience and scope
 

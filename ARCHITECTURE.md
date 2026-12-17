@@ -4,7 +4,15 @@
 
 **Decided.** Independent Go and Ebitengine game. Copy and adapt the relevant parts of [DUELLO](https://github.com/CuriousJC/ascend-duel) into this repository. Each game owns its runtime, releases, skills and maintenance. Revisit shared code around game three. Use the existing external artist and [localizer](https://github.com/CuriousJC/localizer-agent) with project-specific briefs. The game should build and run independently of those workspaces.
 
-**Reference snapshot.** The reviewed DUELLO go.mod used Go 1.26.0 and Ebitengine v2.10.4. Check the source revision used when implementation starts and record it. DUELLO examples explain patterns. Nothing in this checkpoint imports game code.
+**Reference snapshot.** The demo uses Go 1.26 and Ebitengine v2.10.4. DUELLO revision `c9058460` supplied the splash and music and informed the frame, input, profile and review workflows. All runtime dependencies and embedded content are local to this module or declared in go.mod.
+
+## Current demo
+
+`main.go` owns startup, the splash, audio and window. `internal/game.Frame` keeps the active player across screen changes. Each screen describes its controls in `internal/screens`. Drawing, text fitting, focus and hit testing share the layout in `internal/ui`. Input polling feeds the same Step method used by scripted tests. Back closes a modal before leaving its underlying view. The single demo action is the three-click button. There is no running economy yet.
+
+The save root defaults to `os.UserConfigDir()/slopdev`. Version 1 stores volume, fullscreen and default language in `machine.json`. Three numbered slots each use `profiles/<n>/profile.json` for language, click count and local award IDs. Writes use a temporary sibling and rename. An unreadable slot stays unavailable to prevent accidental replacement. Startup rejects invalid machine settings. The app records startup and game loop failures in `last-error.log`. The demo format carries no promise of compatibility with future studio saves.
+
+The catalog loader discovers embedded languages and falls back to English per key. Spanish is a draft for checking live switching and layout. The review build exercises startup and generates a sheet with disposable saves. See the [run instructions](README.md) and shared [screens](.claude/skills/screens/SKILL.md), [debugging](.claude/skills/bug-hunter/SKILL.md), [art](.claude/skills/art-handoff/SKILL.md) and [localization](.claude/skills/localize/SKILL.md) workflows.
 
 ## Source map and proposed responsibilities
 
@@ -20,7 +28,7 @@
 | internal/achieve, internal/steam | Observe gameplay milestones and report achievements |
 | tools/ | Headless scenarios, balance comparisons, catalog checks and rendered review sheets |
 
-Review DUELLO's internal/combat/doc.go, internal/ui/scene.go, internal/game/game.go and internal/profile/doc.go before adapting these patterns. Slopdev needs a continuous studio across both views. Avoid moving time advancement into either scene or a drawing callback.
+The source map includes planned packages. The reviewed DUELLO references were internal/combat/doc.go, internal/ui/scene.go, internal/game/game.go and internal/profile/doc.go. Slopdev needs a continuous studio across both views. Keep time advancement outside scenes and drawing callbacks.
 
 ## Studio splash acceptance
 
@@ -48,6 +56,6 @@ Save stable keys and counts. A proposed studio snapshot includes balances, resea
 
 Use DUELLO's data/lang/<code>/ pattern. English supplies fallback text. Separate rules and art IDs from names, descriptions, jokes, tooltips and messages. Preserve keys, placeholders and grammatical context. Plan for live refresh, font coverage, line breaks, casing, plurals and compact large numbers. Provide the external localizer a glossary, screenshot context and the intent of each joke through the existing request/return workflow. Verify fit in-game. Use slopdev-specific exchange IDs.
 
-Adapt DUELLO's .claude/skills procedures for data, localization, words, controller, interface art, screens, bug reproduction, art batches and handoffs, audio, achievements, sheets and release work. Maintain one set of game-local procedures referenced by each coding agent. Add simulation, research and balance procedures when the commands exist. Proposed review sheets show agent art at actual sizes, prices and rates, the research graph, localized copy, and achievement triggers.
+Keep shared procedures under .claude/skills with .agents/skills entry points. Extend the demo workflows for production releases, simulation, research and balance as those commands become available. Future sheets should show agent art at actual sizes, prices and rates, the research graph, localized copy and achievement triggers.
 
 Carry over relevant input, settings, crash logging, save and release patterns. Confirm target platforms, controller behavior, Steam integration, demo and web scope separately. Keep project identifiers, saves, credentials, private assets, achievements and release destinations isolated from DUELLO.
