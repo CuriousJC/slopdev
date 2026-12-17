@@ -19,18 +19,3 @@ func TestSplash(t *testing.T) {
 		}
 	}
 }
-
-func TestThreeClicks(t *testing.T) {
-	var g game
-	g.input(0, 0, true)
-	g.input(button.Min.X, button.Min.Y, true)
-	for i := 1; i <= 4; i++ {
-		g.input(960, 960, true)
-		for range 60 {
-			g.input(960, 960, false)
-		}
-		if g.clicks != min(i, 3) || g.hover != (i < 3) {
-			t.Fatalf("click %d: count %d, hover %v", i, g.clicks, g.hover)
-		}
-	}
-}

@@ -2,6 +2,8 @@
 
 ## Resume here
 
+The current demo stops at the first token. Play opens three local slots and selecting one opens the button in Operations. Research can be visited but has no purchases yet. Keep the final profile flow, number of slots and opening interaction provisional. When replacing the demo, check that a new studio receives the opening token exactly once.
+
 Research currently returns the player to Operations after a purchase. The newer fog reveal also rewards staying on the tree. Should every purchase still return automatically, or should the player be able to stay for successive purchases? Preserve the visible result for each upgrade either way. Avoid replaying economic effects when the player returns.
 
 ## Later decisions and dependencies
