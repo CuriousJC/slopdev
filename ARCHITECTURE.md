@@ -24,7 +24,9 @@ Review DUELLO's internal/combat/doc.go, internal/ui/scene.go, internal/game/game
 
 ## Studio splash acceptance
 
-**Decided.** Reproduce the full Ambivalent Systems opening, including the music. Inspect DUELLO internal/game/splash.go, main.go, internal/game/score.go, internal/music and data/music.json. Copy the original bulb and logo art, pixel-grid glow and rays, animation, and authorized private audio through the game's asset process. The reviewed custom source is duello.mid. Confirm the current source and hash when porting. The private track and original splash assets must be supplied during implementation.
+**Decided.** Reproduce the full Ambivalent Systems opening, including the music. Keep slopdev's own copy of [duello.mid](assets/duello.mid) in Git alongside the bulb and logo art. Embed all four assets at build time so a fresh checkout includes the complete splash.
+
+The splash animation, pixel-grid glow and rays, artwork and MIDI playback come from DUELLO revision `c9058460`. The copied track matches the SHA-256 in that revision's `data/music.json` (`3d8642c0e637d0119da7c26c6ddae8959f7b4b8a521f3c30de81b88805c9baad`).
 
 At 60 ticks per second the reference holds dark for 180 ticks, flickers on/off for 5, 7, 3 and 10 ticks, lights the bulb and logo for at least 240 ticks, and fades for 30. Start the default music as the first loader task. Hold the animated lit frame until loading completes. The sequence is unskippable. Compare against DUELLO with both fast and delayed loading, including the transition into the next screen. Begin studio simulation when a playthrough actually starts or resumes.
 
