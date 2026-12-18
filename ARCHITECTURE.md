@@ -12,7 +12,19 @@
 
 `internal/game.Frame` keeps the active player across screen changes. Each screen describes its controls in `internal/screens`. Drawing, text fitting, focus and hit testing share the layout in `internal/ui`. Input polling feeds the same Step method used by scripted tests. Nested menus return to their originating screen and control by ID. The single demo action is the three-click button. There is no running economy yet.
 
-The save root defaults to `os.UserConfigDir()/slopdev`. Version 1 stores music and effect levels, mute flags, fullscreen, active slot, controller label style and default language in `machine.json`. Three numbered slots each use `profiles/<n>/profile.json` for language, face button bindings, click count and local award IDs. Writes use a temporary sibling and rename. An unreadable slot stays unavailable to prevent accidental replacement. Startup rejects invalid machine settings. The demo format carries no promise of compatibility with future studio saves.
+The save root defaults to `os.UserConfigDir()/slopdev`. Version 1 stores music and effect levels, mute flags, fullscreen, active slot, controller label style and default language in `machine.json`. Three numbered slots each use `profiles/<n>/profile.json` for language, controller bindings, click count and local award IDs. Writes use a temporary sibling and rename. An unreadable slot stays unavailable to prevent accidental replacement. Startup rejects invalid machine settings. The demo format carries no promise of compatibility with future studio saves.
+
+The profile's `Bindings` object maps stable action names to physical button names. The loader migrates legacy `Confirm` and `Cancel` pairs and the demo's seven numeric bindings. The former change-case position now inserts a space. Only directional input repeats. Automatic labels use the active standard controller's name and SDL vendor ID. Manual labels override detection. The OS cursor hides during controller use.
+
+Settings and profile writes preserve the previous JSON as a sibling backup. On startup recover torn JSON only after validating the backup and saving a damaged copy. Leave readable newer formats alone. Keep the active slot number on deletion and discard its progress and bindings. A failed filesystem write restores the previous frame and offers a dismissible notice. Each file is replaced separately.
+
+Use the shared confirmation layout for quit, profile deletion and the final sale. Closing the window during play follows Quit. Splash and crash windows can close directly. Presentation speed and reduced motion leave economy and control timing independent. CI runs formatting, vet, build and tests on Windows and Linux with every push.
+
+The machine-wide `devTools` flag defaults to false. The desktop Settings checkbox applies it immediately and persists it across slots. Gate developer controls and shortcuts with this flag. Turning it off clears the F3 overlay.
+
+All UI uses Fredoka Bold at weight 700. The game and crash renderer load independent sources from the same embedded variable font. Keep its [license](assets/fonts/fredoka/OFL.txt) alongside the font.
+
+The optional profile field `Name` defaults to the localized slot label when empty or absent. Rename edits a draft and saves only the chosen slot. The active player's controls and language stay in effect throughout editing.
 
 The optional profile field `Finale` holds the last-consumer decision and recap totals. A remaining count of one allows confirmation. Save zero before entering the ending and route completed studios directly to the recap on reload. The preview seeds a disposable slot. A future economy must supply this state from actual progress and stop sales at zero.
 

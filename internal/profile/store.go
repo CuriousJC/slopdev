@@ -17,10 +17,14 @@ const (
 )
 
 type Machine struct {
+	DevTools                bool `json:"devTools"`
 	Version, Volume         int
 	Active, Sounds          int
 	MusicMuted, SoundsMuted bool
 	PadStyle                int
+	ManualLabels            bool
+	ReducedMotion           bool
+	AnimationSpeed          int
 	Fullscreen              bool
 	Language                string
 }
@@ -34,9 +38,10 @@ type Finale struct {
 }
 
 type Player struct {
+	Name            string  `json:",omitempty"`
 	Finale          *Finale `json:",omitempty"`
 	Version, Clicks int
-	Confirm, Cancel int // face button indices, zero pair selects the defaults
+	Bindings        Bindings
 	Language        string
 	Awards          map[string]bool
 }
@@ -55,6 +60,21 @@ func read(path string, dst any) error {
 }
 
 func write(path string, v any) error {
+	old, err := os.ReadFile(path)
+	if err == nil {
+		if !json.Valid(old) {
+			return &os.PathError{Op: "protect", Path: path, Err: errors.New("invalid save")}
+		}
+		if err = replace(path+".bak", json.RawMessage(old)); err != nil {
+			return err
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return replace(path, v)
+}
+
+func replace(path string, v any) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return err
@@ -75,15 +95,21 @@ func write(path string, v any) error {
 	return os.Rename(f.Name(), path)
 }
 
-func (s Store) Machine() (Machine, error) {
+func (s Store) Machine() (Machine, error) { return loadMachine(filepath.Join(s.Root, "machine.json")) }
+func loadMachine(path string) (Machine, error) {
 	m := Machine{Sounds: 35}
-	path := filepath.Join(s.Root, "machine.json")
 	if err := read(path, &m); errors.Is(err, os.ErrNotExist) {
 		return Machine{Version: 1, Volume: 35, Sounds: 35}, nil
 	} else if err != nil {
 		return m, err
 	}
 
+	if m.PadStyle != 0 {
+		m.ManualLabels = true
+	}
+	if m.AnimationSpeed < 0 || m.AnimationSpeed > 2 {
+		m.AnimationSpeed = 0
+	}
 	if m.Version != 1 || m.Volume < 0 || m.Volume > 100 || m.Sounds < 0 || m.Sounds > 100 || m.PadStyle < 0 || m.PadStyle > 2 {
 		return m, fmt.Errorf("invalid machine settings in %s", path)
 	}
@@ -97,21 +123,33 @@ func (s Store) path(slot int) string {
 }
 
 func (s Store) Player(slot int, lang string) (Player, bool, error) {
-	var p Player
-	path := s.path(slot)
-	if err := read(path, &p); errors.Is(err, os.ErrNotExist) {
-		return Player{Version: 1, Cancel: 1, Language: lang, Awards: map[string]bool{}}, false, nil
-	} else if err != nil {
-		return p, false, err
+	return loadPlayer(s.path(slot), lang)
+}
+
+func loadPlayer(path, lang string) (Player, bool, error) {
+	// Older version 1 slots stored only the two face button assignments.
+	var record struct {
+		Player
+		Confirm, Cancel int
 	}
+	if err := read(path, &record); errors.Is(err, os.ErrNotExist) {
+		return Player{Version: 1, Bindings: Defaults(), Language: lang, Awards: map[string]bool{}}, false, nil
+	} else if err != nil {
+		return Player{}, false, err
+	}
+	p := record.Player
 	if p.Version != 1 || p.Clicks < 0 || p.Clicks > DemoGoal {
 		return p, false, fmt.Errorf("invalid player record in %s", path)
 	}
 	if end := p.Finale; end != nil && (end.Consumers < 0 || end.Consumers > 1 || end.Games < 1 || end.TokensEarned < 0 || end.Research < 0 || end.Research > end.Technologies) {
 		return p, false, fmt.Errorf("invalid studio ending in %s", path)
 	}
-	if p.Confirm < 0 || p.Confirm > 3 || p.Cancel < 0 || p.Cancel > 3 || p.Confirm == p.Cancel {
-		p.Confirm, p.Cancel = 0, 1
+	if !p.Bindings.valid() {
+		p.Bindings = Defaults()
+		if a, b := record.Confirm, record.Cancel; a != b && a >= South && a <= North && b >= South && b <= North {
+			p.Bindings.Bind(Select, a)
+			p.Bindings.Bind(Back, b)
+		}
 	}
 	if p.Awards == nil {
 		p.Awards = map[string]bool{}
@@ -126,4 +164,58 @@ func (m Machine) MusicLevel() int {
 		return 0
 	}
 	return m.Volume
+}
+
+// Recover only torn JSON. A readable newer version must never be downgraded.
+func (s Store) Recover(slot int) (bool, error) {
+	path := s.path(slot)
+	if slot == 0 {
+		path = filepath.Join(s.Root, "machine.json")
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil || json.Valid(raw) {
+		return false, nil
+	}
+	backup := path + ".bak"
+	if slot == 0 {
+		if _, err := loadMachine(backup); err != nil {
+			return false, err
+		}
+	} else if _, exists, err := loadPlayer(backup, ""); err != nil || !exists {
+		return false, err
+	}
+	good, err := os.ReadFile(backup)
+	if err != nil {
+		return false, err
+	}
+	damaged, err := os.CreateTemp(filepath.Dir(path), "damaged-*")
+	if err != nil {
+		return false, err
+	}
+	_, err = damaged.Write(raw)
+	closeErr := damaged.Close()
+	if err != nil {
+		return false, err
+	}
+	if closeErr != nil {
+		return false, closeErr
+	}
+	if err = replace(path, json.RawMessage(good)); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func (s Store) DeletePlayer(slot int) error {
+	if slot < 1 || slot > Slots {
+		return fmt.Errorf("invalid slot %d", slot)
+	}
+	path := s.path(slot)
+	if _, exists, err := s.Player(slot, ""); err != nil || !exists {
+		return err
+	}
+	if err := os.Remove(path + ".bak"); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return os.Remove(path)
 }

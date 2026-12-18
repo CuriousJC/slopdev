@@ -20,7 +20,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/audio"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/gobold"
 )
 
 const (
@@ -28,7 +27,7 @@ const (
 	height = ui.Height
 )
 
-//go:embed assets/orb-*.png assets/glyph-*.png assets/splash-*.png assets/duello.mid docs/art/capsule.png
+//go:embed assets/orb-*.png assets/glyph-*.png assets/splash-*.png assets/duello.mid docs/art/capsule.png assets/fonts/fredoka
 var files embed.FS
 
 func read(path string) []byte {
@@ -123,18 +122,34 @@ func (a *app) guard(phase string) {
 }
 
 func (a *app) Update() error {
+	defer a.guard("update")
+	if ebiten.IsWindowBeingClosed() {
+		if a.failure != nil || a.boot != nil || a.frame == nil {
+			return ebiten.Termination
+		}
+		a.frame.RequestClose()
+		return nil
+	}
 	if a.failure != nil {
 		return a.failure.Update()
 	}
-	defer a.guard("update")
 	a.tick++
 	if a.boot != nil {
-		if a.boot.update() {
-			a.boot = nil
-			if a.loadFault != nil {
-				a.fail(*a.loadFault)
+		steps := 1
+		switch a.frame.Machine.AnimationSpeed {
+		case 1:
+			steps += int(a.tick % 2)
+		case 2:
+			steps = 2
+		}
+		for range steps {
+			if a.boot.update() {
+				a.boot = nil
+				if a.loadFault != nil {
+					a.fail(*a.loadFault)
+				}
+				return nil
 			}
-			return nil
 		}
 		return nil
 	}
@@ -176,6 +191,7 @@ func (a *app) start() {
 		a.fallback.Font = baseFont()
 	}
 	a.boot = &splash{
+		reduced: a.frame.Machine.ReducedMotion,
 		loaded:  make(chan struct{}),
 		bulbOff: picture("assets/splash-bulb-off.png"),
 		bulbOn:  picture("assets/splash-bulb-on.png"),
@@ -186,7 +202,7 @@ func (a *app) start() {
 }
 
 func baseFont() *text.GoTextFaceSource {
-	src, err := text.NewGoTextFaceSource(bytes.NewReader(gobold.TTF))
+	src, err := text.NewGoTextFaceSource(bytes.NewReader(read("assets/fonts/fredoka/Fredoka.ttf")))
 	if err != nil {
 		panic(err)
 	}
@@ -217,7 +233,8 @@ func run(root string) (err error) {
 	}()
 	a.fallback.Font = baseFont()
 	ebiten.SetWindowSize(windowSize())
-	ebiten.SetWindowTitle("slopdev")
+	ebiten.SetWindowTitle("slopdev " + crashlog.Version())
+	ebiten.SetWindowClosingHandled(true)
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	a.initialize()
 	return ebiten.RunGame(a)

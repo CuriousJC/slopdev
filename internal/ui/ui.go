@@ -17,6 +17,7 @@ type Button struct {
 	ID, Label, Tip    string
 	Rect              image.Rectangle
 	Primary, Selected bool
+	Disabled, Flash   bool
 	Kind              string
 	Value             int
 }
@@ -31,7 +32,14 @@ func (b Button) Contains(p image.Point) bool {
 	return dx*dx+dy*dy <= r*r
 }
 
+type Cell struct {
+	Text   string
+	X, Y   int
+	Active bool
+}
+
 type Page struct {
+	Cells              []Cell
 	Credits            bool
 	Buttons            []Button
 	Labels             []Label
@@ -110,6 +118,7 @@ type Renderer struct {
 
 func (r Renderer) print(dst *ebiten.Image, l Label, c color.RGBA) {
 	f := &text.GoTextFace{Source: r.Font, Size: float64(l.Size)}
+	f.SetVariation(text.MustParseTag("wght"), 700)
 	w, _ := text.Measure(l.Value, f, 0)
 	if w > float64(l.Limit) {
 		f.Size *= float64(l.Limit) / w
@@ -163,6 +172,16 @@ func (r Renderer) Draw(dst *ebiten.Image, p Page, focus int, held, debug bool) {
 			dst.DrawImage(icon, op)
 		}
 	}
+	for _, cell := range p.Cells {
+		box := image.Rect(cell.X-38, cell.Y-44, cell.X+38, cell.Y+44)
+		border := blue
+		if cell.Active {
+			border = gold
+		}
+		vector.FillRect(dst, float32(box.Min.X), float32(box.Min.Y), 76, 88, border, true)
+		vector.FillRect(dst, float32(box.Min.X+4), float32(box.Min.Y+4), 68, 80, panel, true)
+		r.print(dst, Label{cell.Text, cell.X, cell.Y, 46, 62, false}, white)
+	}
 	for _, l := range p.Labels {
 		c := white
 		if l.Gold {
@@ -193,13 +212,19 @@ func (r Renderer) Draw(dst *ebiten.Image, p Page, focus int, held, debug bool) {
 					fill = blue
 				}
 			}
+			if b.Disabled {
+				fill, ink, shade = panel, color.RGBA{126, 147, 177, 255}, navy
+			}
+			if b.Flash {
+				fill, ink = gold, navy
+			}
 			pill(dst, box.Add(image.Pt(0, 8)), shade)
 			if i == focus && held {
 				box = box.Add(image.Pt(0, 6))
 			}
 			pill(dst, box, fill)
 			center := box.Min.Add(box.Max).Div(2)
-			r.print(dst, Label{b.Label, center.X, center.Y, max(26, box.Dy()*43/100), box.Dx() - 58, false}, ink)
+			r.print(dst, Label{b.Label, center.X, center.Y, max(26, box.Dy()*43/100), box.Dx() - min(58, box.Dx()/3), false}, ink)
 		}
 		if debug {
 			center := box.Min.Add(box.Max).Div(2)
@@ -207,6 +232,17 @@ func (r Renderer) Draw(dst *ebiten.Image, p Page, focus int, held, debug bool) {
 			r.print(dst, Label{b.ID, center.X, box.Min.Y - 16, 24, box.Dx(), false}, gold)
 		}
 	}
+}
+
+// Keep a focused control's tooltip inside the canvas.
+func (r Renderer) Tooltip(dst *ebiten.Image, b Button, y int) {
+	x := max(500, min(Width-500, (b.Rect.Min.X+b.Rect.Max.X)/2))
+	if y+42 > b.Rect.Min.Y && y-42 < b.Rect.Max.Y {
+		y = b.Rect.Max.Y + 67
+	}
+	y = max(48, min(Height-48, y))
+	pill(dst, image.Rect(x-480, y-37, x+480, y+37), navy)
+	r.print(dst, Label{b.Tip, x, y, 34, 880, false}, gold)
 }
 
 func (r Renderer) Notice(dst *ebiten.Image, s string, y int) {

@@ -21,9 +21,26 @@ type Report struct {
 	Stack                      []string
 }
 
-func Capture(screen, phase string, tick uint64, cause any) Report {
-	r := Report{UTC: time.Now().UTC(), Build: "dev", Platform: runtime.GOOS + "/" + runtime.GOARCH, GoVersion: runtime.Version(), Screen: screen, Phase: phase, Tick: tick, Error: fmt.Sprint(cause)}
+// Release builds may inject a tag with -ldflags -X.
+var Tag string
+
+func Version() string {
+	if Tag != "" {
+		return Tag
+	}
 	if info, ok := debug.ReadBuildInfo(); ok {
+		for _, setting := range info.Settings {
+			if setting.Key == "vcs.revision" && len(setting.Value) >= 8 {
+				return "dev " + setting.Value[:8]
+			}
+		}
+	}
+	return "dev"
+}
+
+func Capture(screen, phase string, tick uint64, cause any) Report {
+	r := Report{UTC: time.Now().UTC(), Build: Version(), Platform: runtime.GOOS + "/" + runtime.GOARCH, GoVersion: runtime.Version(), Screen: screen, Phase: phase, Tick: tick, Error: fmt.Sprint(cause)}
+	if info, ok := debug.ReadBuildInfo(); ok && Tag == "" {
 		for _, setting := range info.Settings {
 			if setting.Key == "vcs.revision" {
 				r.Build = setting.Value
