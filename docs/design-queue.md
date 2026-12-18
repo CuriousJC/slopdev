@@ -2,7 +2,15 @@
 
 ## Resume here
 
-The demo remembers the selected player across three local slots and stops at the three-click reward. Research has no purchases yet. The planned studio starts with a sale already credited. The opening presentation, profile naming and final slot count remain open.
+**Next session — design the Operations screen with Justin.** Start with [the opening and the two loops](../MECHANICS.md#2-from-launch-to-the-second-sale), [Operations](../MECHANICS.md#4-operations) and the [Arcade art references](art/README.md). See [TODO](../TODO.md) for implementation and remaining hardware checks. The [new game checklist](new-game-checklist.md) collects reusable practices.
+
+**First question.** How should the opening pig coin give way to the live studio? I recommend showing it over the running board with the header visible. That lets the player see the credited token and game #2 progressing before the first click. Decide how to dismiss it and prevent that input from also triggering Marketing.
+
+Sketch the opening board and a crowded version before commissioning individual assets. Keep Next Sale, Next Game, balance, catalog size and next payout readable. Show the first working engineer, manual Marketing, a purchase bubble and the route to Research. Check mouse and controller focus at actual play size. The opening sale is credited once. Prices and cadence still need tuning.
+
+## Demo and open decisions
+
+The demo remembers the selected player across three local slots and stops at the three-click reward. Research has no purchases yet. The planned studio starts with a sale already credited. Name entry uses eight cells and uppercase QWERTY keys. The opening presentation and final slot count remain open.
 
 The working design returns the player to Operations after a purchase. The newer fog reveal also rewards staying on the tree. Should every purchase still return automatically, or should the player be able to stay for successive purchases? Preserve the visible result for each upgrade either way. Avoid replaying economic effects when the player returns.
 

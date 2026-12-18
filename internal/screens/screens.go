@@ -14,23 +14,30 @@ import (
 type Screen string
 
 const (
-	FinalChoice  Screen = "final-choice"
-	ConfirmEnd   Screen = "confirm-end"
-	Ending       Screen = "ending"
-	Recap        Screen = "recap"
-	Statement    Screen = "statement"
-	Crashed      Screen = "crashed"
-	Languages    Screen = "language"
-	Exit         Screen = "quit"
-	Title        Screen = "title"
-	Profiles     Screen = "profiles"
-	Operations   Screen = "operations"
-	Research     Screen = "research"
-	Settings     Screen = "settings"
-	Achievements Screen = "achievements"
+	FinalChoice   Screen = "final-choice"
+	ConfirmEnd    Screen = "confirm-end"
+	Ending        Screen = "ending"
+	Recap         Screen = "recap"
+	Statement     Screen = "statement"
+	Crashed       Screen = "crashed"
+	Languages     Screen = "language"
+	DeleteProfile Screen = "delete-profile"
+	SaveError     Screen = "save-error"
+	Exit          Screen = "quit"
+	Title         Screen = "title"
+	Profiles      Screen = "profiles"
+	NameEntry     Screen = "name-entry"
+	Operations    Screen = "operations"
+	Research      Screen = "research"
+	Settings      Screen = "settings"
+	Achievements  Screen = "achievements"
 )
 
 type State struct {
+	Editor               NameEditor
+	DeleteSlot           int
+	DetectedStyle        int
+	Version              string
 	Fault                Fault
 	FirstLanguage        bool
 	Screen               Screen
@@ -75,6 +82,7 @@ func (s *State) Page() ui.Page {
 		s.special(&p)
 	case Title:
 		p.Front = true
+		p.Say(s.Version, 1680, 1018, 26, 400, false)
 		if s.Slot != 0 {
 			label := w("play")
 			if s.Player().Clicks > 0 {
@@ -95,7 +103,7 @@ func (s *State) Page() ui.Page {
 		}
 		name := w("unavailable")
 		if s.Slot > 0 {
-			name = fmt.Sprintf(w("player"), s.Slot)
+			name = s.playerName(s.Slot)
 		}
 		p.Add("profiles", fmt.Sprintf(w("profileLabel"), name), 732, 1018, 420, 44, false, "")
 		p.Add("language", fmt.Sprintf(w("languageLabel"), w("language")), 1188, 1018, 420, 44, false, "")
@@ -114,10 +122,19 @@ func (s *State) Page() ui.Page {
 			p.Add("back", w("back"), 960, 850, 420, 80, false, "")
 		}
 	case Exit:
+		confirm(&p, w("exitQuestion"), "", w("cancel"), "exit", w("quit"))
+	case DeleteProfile:
+		confirm(&p, fmt.Sprintf(w("deleteQuestion"), s.playerName(s.DeleteSlot)), w("deleteWarning"), w("cancel"), "delete", w("delete"))
+	case SaveError:
 		p.Modal = true
-		p.Say(w("exitQuestion"), 960, 410, 64, 1040, true)
-		p.Add("back", w("cancel"), 700, 620, 440, 86, true, "")
-		p.Add("exit", w("quit"), 1220, 620, 440, 86, false, "")
+		p.Say(w("saveError"), 960, 358, 58, 1150, true)
+		p.Say(w("saveAdvice"), 960, 493, 36, 1130, false)
+		p.Add("back", w("close"), 960, 708, 410, 80, true, "")
+	case NameEntry:
+		s.keyboard(&p)
+		if !s.Pad {
+			hint = "nameHint"
+		}
 	case Profiles:
 		p.Modal = true
 		p.Say(w("profiles"), 960, 205, 74, 1110, true)
@@ -139,11 +156,16 @@ func (s *State) Page() ui.Page {
 					detail = w("recap")
 				}
 			}
-			p.Add(fmt.Sprint(i+1), fmt.Sprintf(w("player"), i+1)+"   •   "+detail, 960, 365+154*i, 990, 112, i+1 == s.Slot, "")
+			y := 365 + 154*i
+			p.Add(fmt.Sprint(i+1), s.playerName(i+1)+"   •   "+detail, 693, y, 626, 104, i+1 == s.Slot, "")
+			p.Add(fmt.Sprintf("rename-%d", i+1), w("rename"), 1168, y, 274, 88, false, "")
+			if s.Created[i] {
+				p.Add(fmt.Sprintf("delete-%d", i+1), w("delete"), 1431, y, 208, 88, false, "")
+			}
 		}
 		p.Add("back", w("back"), 960, 853, 380, 94, false, "")
 	case Operations, Research:
-		p.Say(fmt.Sprintf(w("player"), s.Slot), 151, 68, 38, 235, true)
+		p.Say(s.playerName(s.Slot), 151, 68, 38, 235, true)
 		other, tip := "research", w("researchTip")
 		if s.Screen == Research {
 			other, tip = "operations", ""
@@ -179,22 +201,51 @@ func (s *State) Page() ui.Page {
 		}
 		p.Add("back", w("close"), 960, 845, 410, 100, true, "")
 	}
-	if s.Screen != Title && s.Screen != Settings && s.Screen != Languages {
+	if s.Pad && s.Screen == Title {
+		p.Say(fmt.Sprintf(w("padTitle"), s.actionLabel(profile.Select), s.actionLabel(profile.Options)), 960, 873, 27, 1650, false)
+	} else if s.Pad && s.Screen == Languages && s.FirstLanguage {
+		p.Say(fmt.Sprintf(w("padStart"), s.actionLabel(profile.Select)), 960, 1043, 27, 1750, false)
+	} else if s.Pad && s.Screen == Settings && s.Tab != "controls" {
+		p.Say(s.hint("pad"), 960, 1056, 26, 1750, false)
+	} else if s.Screen != Title && s.Screen != Settings && (s.Screen != Languages || s.Pad) {
 		p.Say(s.hint(hint), 960, 1043, 27, 1750, false)
 	}
 	return p
 }
 
-func (s *State) PadLabel(index int) string {
-	return [3][4]string{{"A", "B", "X", "Y"}, {"Cross", "Circle", "Square", "Triangle"}, {"B", "A", "Y", "X"}}[s.Machine.PadStyle][index]
+func (s *State) Bindings() profile.Bindings {
+	if s.Slot == 0 {
+		return profile.Defaults()
+	}
+	return s.Player().Bindings
+}
+
+func (s *State) actionLabel(action int) string {
+	labels := [3][profile.ButtonCount]string{
+		{"A", "B", "X", "Y", "Menu", "LB", "RB", "LT", "RT"},
+		{"Cross", "Circle", "Square", "Triangle", "Options", "L1", "R1", "L2", "R2"},
+		{"B", "A", "Y", "X", "+", "L", "R", "ZL", "ZR"},
+	}
+	style := s.Machine.PadStyle
+	if !s.Machine.ManualLabels {
+		style = s.DetectedStyle
+	}
+	return labels[style][s.Bindings()[action]]
 }
 
 func (s *State) hint(key string) string {
-	if key == "pad" && s.Slot > 0 {
-		return fmt.Sprintf(s.Word(key), s.PadLabel(s.Player().Confirm), s.PadLabel(s.Player().Cancel))
+	if key == "pad" {
+		hint := fmt.Sprintf(s.Word(key), s.actionLabel(profile.Select), s.actionLabel(profile.Back))
+		if s.Screen == NameEntry {
+			hint += fmt.Sprintf(s.Word("padEdit"), s.actionLabel(profile.Delete), s.actionLabel(profile.Space))
+		}
+		return hint
 	}
-	return s.Word("hint")
+	return s.Word(key)
 }
+
+// IDs for the rebind controls, in profile action order.
+var BindingIDs = [profile.ActionCount]string{"confirm", "cancel", "padOptions", "padPrevious", "padNext", "padDelete", "padSpace"}
 
 func (s *State) options(p *ui.Page) {
 	p.Modal, p.Wide = true, true
@@ -223,31 +274,57 @@ func (s *State) options(p *ui.Page) {
 			p.Toggle("toggle-"+row.id, 970, y, !row.muted)
 			p.Slider(row.id, 1270, y, row.value, row.muted)
 		}
-		p.Toggle("fullscreen", 970, 520, s.Machine.Fullscreen)
-		p.Say(w("full"), 1270, 520, 38, 450, false)
-		p.Add("language", fmt.Sprintf(w("languageLabel"), w("language")), 1270, 660, 680, 72, false, "")
-		p.Say(w("sliderHint"), 1270, 810, 30, 1060, false)
+		p.Toggle("fullscreen", 970, 490, s.Machine.Fullscreen)
+		p.Say(w("full"), 1270, 490, 38, 450, false)
+		p.Toggle("motion", 970, 570, s.Machine.ReducedMotion)
+		p.Say(w("reduceMotion"), 1270, 570, 38, 488, false)
+		speed := []string{"1×", "1.5×", "2×"}[s.Machine.AnimationSpeed]
+		p.Add("speed", w("speed")+"   "+speed, 1270, 667, 680, 68, false, "")
+		p.Add("language", fmt.Sprintf(w("languageLabel"), w("language")), 1270, 758, 680, 68, false, "")
+		if runtime.GOOS != "js" {
+			p.Toggle("dev-tools", 970, 856, s.Machine.DevTools)
+			p.Say(w("devTools"), 1270, 856, 38, 450, false)
+		}
+		p.Say(w("sliderHint"), 1270, 962, 30, 1060, false)
 	case "controls":
 		p.Say(w("labels"), 1270, 200, 34, 900, false)
-		for i, label := range []string{"Xbox", "PlayStation", "Nintendo"} {
-			p.Add(fmt.Sprintf("style-%d", i), label, 960+i*310, 276, 290, 64, false, "")
-			p.Buttons[len(p.Buttons)-1].Selected = i == s.Machine.PadStyle
+		for i, label := range []string{"Xbox", "PlayStation", "Nintendo", w("auto")} {
+			p.Add(fmt.Sprintf("style-%d", i), label, 865+i*270, 276, 248, 64, false, "")
+			p.Buttons[len(p.Buttons)-1].Selected = (i == 3 && !s.Machine.ManualLabels) || (i == s.Machine.PadStyle && s.Machine.ManualLabels)
 		}
 		if s.Slot != 0 {
-			for i, index := range []int{s.Player().Confirm, s.Player().Cancel} {
-				id := []string{"confirm", "cancel"}[i]
-				label := w(id) + "    " + s.PadLabel(index)
+			for i, action := range []int{profile.Select, profile.Back, profile.Previous, profile.Next, profile.Delete, profile.Space, profile.Options} {
+				id := BindingIDs[action]
+				name := w(id)
+				if action == profile.Back {
+					name = w("back")
+				}
+				label := name + "   •   " + s.actionLabel(action)
 				if s.Capture == id {
 					label = fmt.Sprintf(w("listening"), (s.Countdown+59)/60)
 				}
-				p.Add(id, label, 1270, 410+i*90, 660, 68, false, "")
+				p.Add(id, label, 995+550*(i%2), 386+88*(i/2), 516, 66, false, "")
 			}
-			p.Add("reset", w("reset"), 1270, 610, 540, 66, false, "")
+			p.Add("reset", w("reset"), 1545, 650, 516, 66, false, "")
 		}
-		for i, line := range []string{w("hint"), w("cycle"), s.hint("pad")} {
-			p.Say(line, 1270, 747+i*64, 30, 1060, false)
+		if s.Capture != "" {
+			p.Say(w("captureHelp"), 1270, 748, 30, 1100, true)
+			break
+		}
+		for i, line := range []string{w("bindHelp"), s.hint("pad"), w("hint"), w("cycle")} {
+			p.Say(line, 1270, 748+i*63, 30, 1100, i == 0)
 		}
 	case "credits":
 		s.credits(p)
 	}
+}
+
+func confirm(p *ui.Page, title, detail, cancel, id, accept string) {
+	p.Modal = true
+	p.Say(title, 960, 337, 60, 1130, true)
+	if detail != "" {
+		p.Say(detail, 960, 475, 38, 1120, false)
+	}
+	p.Add("back", cancel, 690, 812, 430, 86, true, "")
+	p.Add(id, accept, 1220, 812, 550, 86, false, "")
 }

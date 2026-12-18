@@ -41,8 +41,8 @@ func (r *review) Draw(dst *ebiten.Image) {
 	r.finished = true
 
 	routes := [][]string{
-		{"lang-en"}, {"profiles"}, {"1", "language"}, {"lang-en", "settings"},
-		{"tab-controls"}, {"tab-credits"}, {"statement"}, {"back", "quit"}, {"back", "back", "play"},
+		{"lang-en"}, {"profiles"}, {"rename-1", "key-p", "key-i", "key-g"}, {"saveName", "delete-1"}, {"back", "1", "language"}, {"lang-en", "settings"},
+		{"dev-tools"}, {"dev-tools", "tab-controls"}, {"style-1", "confirm"}, {"right-trigger"}, {"reset", "tab-credits"}, {"statement"}, {"back", "quit"}, {"back", "back", "play"},
 		{"research"}, {"settings", "language", "lang-es"}, {"back", "operations", "sling", "sling", "sling"}, {"achievements"}, {"back", "demo-recap"}, {"back", "title", "language", "lang-en"},
 		{"preview", "play"}, {"confirm-end"}, {"convert"}, {"recap"}, {"fault"},
 	}
@@ -50,6 +50,12 @@ func (r *review) Draw(dst *ebiten.Image) {
 	for i, ids := range routes {
 		for _, id := range ids {
 			switch id {
+			case "right-trigger":
+				r.err = r.frame.Step(game.Input{Pad: true, Button: profile.RightTrigger + 1})
+				if r.err != nil {
+					return
+				}
+				continue
 			case "preview":
 				r.frame.Player().Finale = previewFinale()
 				continue
@@ -79,6 +85,16 @@ func (r *review) Draw(dst *ebiten.Image) {
 			}
 		}
 		r.app.Draw(dst)
+		if ids[0] == "rename-1" {
+			if r.err = saveReview(".scratch/keyboard.png", dst); r.err != nil {
+				return
+			}
+		}
+		if ids[0] == "right-trigger" {
+			if r.err = saveReview(".scratch/controls.png", dst); r.err != nil {
+				return
+			}
+		}
 		if r.failure != nil && ids[0] != "fault" {
 			panic("unexpected crash in review")
 		}
@@ -87,18 +103,21 @@ func (r *review) Draw(dst *ebiten.Image) {
 		op.GeoM.Translate(float64(i%2*640), float64(i/2*360))
 		sheet.DrawImage(dst, op)
 	}
-	img := image.NewRGBA(sheet.Bounds())
-	sheet.ReadPixels(img.Pix)
-	if r.err = os.MkdirAll(".scratch", 0700); r.err != nil {
-		return
+	r.err = saveReview(".scratch/screens.png", sheet)
+}
+
+func saveReview(path string, src *ebiten.Image) error {
+	img := image.NewRGBA(src.Bounds())
+	src.ReadPixels(img.Pix)
+	if err := os.MkdirAll(".scratch", 0700); err != nil {
+		return err
 	}
-	f, err := os.Create(".scratch/screens.png")
+	f, err := os.Create(path)
 	if err != nil {
-		r.err = err
-		return
+		return err
 	}
 	defer f.Close()
-	r.err = png.Encode(f, img)
+	return png.Encode(f, img)
 }
 
 func TestReview(t *testing.T) {

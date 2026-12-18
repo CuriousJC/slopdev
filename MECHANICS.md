@@ -10,6 +10,10 @@ Read [architecture](ARCHITECTURE.md), [design questions and experiments](docs/de
 
 ## 1. Experience and scope
 
+**Controls.** Players must be able to play from startup through the ending using a mouse alone or a controller alone. Provide an on-screen keyboard for player names. A physical keyboard is optional. Each player can remap controller actions. Swapping occupied buttons keeps Select and Back available. The D-pad and left stick always move focus. Offer automatic controller labels with a manual override. Keep reduced motion and animation speed independent of gameplay timing.
+
+**Profiles.** Name entry uses eight cells, digits, uppercase QWERTY keys and spaces. Done requires a nonblank name. Cancel preserves the previous name. Deleting a profile requires explicit confirmation with Cancel focused. Other slots keep their progress.
+
 **Decision.** One indie developer orchestrates an AI slop studio. The player clicks Marketing, researches capabilities, buys labor and infrastructure, and optimizes an endlessly growing catalog of interchangeable games. The player never designs an individual title. Sales finance more production. Eventually every potential customer has become an input to that production.
 
 The player should enjoy reading the studio, predicting where an investment pays off, and watching it work. Manual Marketing stays available. The intention is an active incremental with light automation. Thinking through research while the studio runs should feel productive. Every expansion requires the player's authorization. Once authorized, workers perform their jobs automatically. The player owns the consequences all the way to the final conversion.

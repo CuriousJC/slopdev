@@ -53,7 +53,8 @@ var splashGlowBands = []struct {
 }{{14, 0.22}, {22, 0.14}, {31, 0.08}, {42, 0.04}}
 
 type splash struct {
-	tick int
+	reduced bool
+	tick    int
 
 	// loaded is closed by the loader when the game is ready to be handed over.
 	loaded chan struct{}
@@ -96,6 +97,9 @@ func (s *splash) lit() bool {
 	if t < 0 {
 		return false
 	}
+	if s.reduced {
+		return true
+	}
 	on := true
 	for _, run := range splashFlicker {
 		if t < run {
@@ -120,8 +124,10 @@ func (s *splash) draw(screen *ebiten.Image) {
 	} else {
 		screen.Fill(splashLit)
 		s.canvas.Clear()
-		s.drawGlow(cx, cy)
-		s.drawRays(cx, cy)
+		if !s.reduced {
+			s.drawGlow(cx, cy)
+			s.drawRays(cx, cy)
+		}
 		op := &ebiten.DrawImageOptions{Filter: ebiten.FilterNearest}
 		op.GeoM.Scale(splashPixel, splashPixel)
 		screen.DrawImage(s.canvas, op)

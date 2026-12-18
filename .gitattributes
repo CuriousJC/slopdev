@@ -2,3 +2,4 @@
 *.go text eol=lf
 *.png binary
 *.mid binary
+*.ttf binary

@@ -1,0 +1,45 @@
+# Implementation
+
+Use the [new game checklist](docs/new-game-checklist.md) for shared practices. Keep open gameplay decisions in the [design queue](docs/design-queue.md).
+
+## Foundation
+
+- [x] Add the eight-cell keyboard, profile rename and confirmed deletion.
+- [x] Wire mouse and controller navigation, per-player named bindings, automatic labels, manual overrides and cursor hiding.
+- [x] Preserve previous saves, recover torn JSON and show nonfatal write failures. Migrate older controller assignments.
+- [x] Share confirmations, focused tooltips and notices. Handle window close and display build identity.
+- [x] Add reduced motion, animation speed, Fredoka Bold with its license and a Dev tools switch.
+- [x] Run CI on every push for Windows and Linux.
+- [ ] Play through startup, profiles, settings, gameplay and the ending on hardware with mouse alone and controller alone. Test reconnects, label detection, stick repeat, trigger capture and switching devices.
+- [ ] Verify fullscreen, window resizing, motion settings and audio at zero and after relaunch.
+
+## Operations and gameplay
+
+- [ ] Build Operations with the opening sale, studio layout, balances, progress bars and working agents. Replace the three-click demo as the actual loops come online.
+- [ ] Add automated engineering, Marketing deliveries, completions and sales. Validate deterministic timing against headless examples.
+- [ ] Build Research, purchases, fog reveal and the first engineer versus marketer choice after deciding the opening costs.
+- [ ] Add scrollable panels, remembered focus, controller inspection and longer tooltips. Handle changing layouts and screen edges.
+- [ ] Extend notifications to purchases, unlocks and warnings. Prioritize urgent notices and test simultaneous events.
+- [ ] Add a named sound manager with separate levels, overlap limits and duplicate suppression.
+- [ ] Add data-driven achievements with progress, hidden entries and computed totals. Track lifetime stats independently of the studio.
+- [ ] Add contextual tutorial steps with persistent dismissal and replay.
+- [ ] Checkpoint studio state at defined transitions and on exit. Migrate formats, isolate careers from damaged studios and test interruptions during deliveries and shortages.
+- [ ] Apply motion preferences to ongoing gameplay animations without altering simulation or reward timing.
+
+## Developer tools and verification
+
+- [ ] Add a controller focus map and enforce centralized input reads in automated tests.
+- [ ] Add an audio audition screen and animation gallery using real assets and timing.
+- [ ] Add pseudo-localization, a live wording editor, glyph coverage and long-text layout checks.
+- [ ] Validate catalogs, references, assets, English keys and all translated placeholders in CI.
+- [ ] Add opt-in event tracing and timed captures, including an unattended exit option. Keep private profile data out of reports.
+- [ ] Test gameplay from deterministic checkpoints and replay recorded commands through the UI and headless simulation.
+
+## Distribution after CI
+
+- [ ] Automate tagged Windows and Linux packaging with version injection, checksums, smoke tests and third-party notices.
+- [ ] Retrieve private assets securely and validate their manifests and licenses before packaging.
+- [ ] Integrate Steam behind a build tag, including achievements, controller hints and Cloud-compatible saves.
+- [ ] Make separate demo builds with isolated saves and content checks.
+- [ ] Add browser builds, persistent browser storage and web-specific controls. Test upgrades and offline failures.
+- [ ] Review developer access, release permissions, Actions costs and temporary artifact retention before publishing.

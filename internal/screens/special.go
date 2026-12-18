@@ -35,7 +35,7 @@ func (s *State) credits(p *ui.Page) {
 		}
 	}
 	p.Say(w("builtWith"), 1270, 542, 32, 900, true)
-	for i, line := range []string{"Ebitengine" + engineVersion + "  ·  Apache-2.0", w("engineBy"), "ebitengine.org", "Oto  ·  Apache-2.0", "Go Bold  ·  BSD-3-Clause"} {
+	for i, line := range []string{"Ebitengine" + engineVersion + "  ·  Apache-2.0", w("engineBy"), "ebitengine.org", "Oto  ·  Apache-2.0", "Fredoka Bold  ·  SIL OFL 1.1"} {
 		p.Say(line, 1270, 588+i*34, 27, 1050, false)
 	}
 	p.Say(w("statement"), 1270, 784, 31, 1050, true)
@@ -62,10 +62,7 @@ func (s *State) special(p *ui.Page) {
 		p.Add("title", w("title"), 960, 852, 510, 76, true, "")
 		p.Add("confirm-end", w("convert"), 960, 666, 900, 90, false, "")
 	case ConfirmEnd:
-		p.Say(w("confirmEnd"), 960, 293, 52, 1110, true)
-		p.Say(w("irreversible"), 960, 437, 39, 1110, false)
-		p.Add("back", w("cancel"), 690, 779, 430, 86, true, "")
-		p.Add("convert", w("convert"), 1220, 779, 550, 86, false, "")
+		confirm(p, w("confirmEnd"), w("irreversible"), w("cancel"), "convert", w("convert"))
 	case Ending:
 		p.Say(w("end"), 960, 245, 92, 1100, true)
 		p.Say(w("consequence"), 960, 401, 43, 1110, false)

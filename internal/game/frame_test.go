@@ -50,6 +50,98 @@ func click(t *testing.T, f *Frame, ids ...string) {
 	}
 }
 
+func TestDevTools(t *testing.T) {
+	store := profile.Store{Root: t.TempDir()}
+	f := open(t, store)
+	click(t, f, "settings")
+	check := func(want bool) {
+		t.Helper()
+		for _, b := range f.Page().Buttons {
+			if b.ID == "dev-tools" && b.Selected == want && f.Machine.DevTools == want {
+				return
+			}
+		}
+		t.Fatalf("expected dev tools checkbox and setting to be %v", want)
+	}
+	check(false)
+	drive(t, f, Input{Debug: true})
+	if f.debug {
+		t.Fatal("F3 active without dev tools")
+	}
+	click(t, f, "dev-tools")
+	check(true)
+	f = open(t, store)
+	click(t, f, "settings")
+	check(true)
+	drive(t, f, Input{Debug: true})
+	if !f.debug {
+		t.Fatal("F3 inactive with dev tools")
+	}
+	click(t, f, "dev-tools")
+	check(false)
+	if f.debug {
+		t.Fatal("overlay still visible")
+	}
+	f = open(t, store)
+	click(t, f, "settings")
+	check(false)
+}
+
+func TestNameController(t *testing.T) {
+	store := profile.Store{Root: t.TempDir()}
+	f, err := New(store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	yes := Input{Pad: true, Button: 1}
+	down := Input{Pad: true, DY: 1}
+	right := Input{Pad: true, DX: 1}
+	drive(t, f, yes, down, down, down, down, yes, right, yes)
+	if f.Screen != screens.NameEntry {
+		t.Fatalf("expected keyboard, got %s", f.Screen)
+	}
+	drive(t, f, down, yes, down, down, down, right, yes)
+	if f.Screen != screens.Profiles || f.Player().Name != "A" || f.Page().Buttons[f.focus].ID != "rename-1" {
+		t.Fatalf("save returned to %s with name %q", f.Screen, f.Player().Name)
+	}
+	f.Player().Bindings.Bind(profile.Select, profile.West)
+	f.Player().Bindings.Bind(profile.Back, profile.North)
+	choose := Input{Pad: true, Button: 3}
+	drive(t, f, choose, choose)
+	if string(f.Editor.Draft) != "AQ" {
+		t.Fatal("rebound Select")
+	}
+	drive(t, f, Input{Pad: true, Button: 4})
+	if f.Screen != screens.Profiles || f.Player().Name != "A" || open(t, store).Player().Name != "A" {
+		t.Fatal("rebound Back did not discard draft")
+	}
+}
+
+func TestNameMouse(t *testing.T) {
+	store := profile.Store{Root: t.TempDir()}
+	f := open(t, store)
+	click(t, f, "play", "sling", "title", "profiles", "rename-2", "space", "saveName", "key-p", "key-i", "erase", "space", "key-7", "saveName")
+	f = open(t, store)
+	if f.Slot != 1 || f.Player().Clicks != 1 || f.Player().Name != "" || f.Players[1].Name != "P 7" {
+		t.Fatal("rename changed active slot, lost progress or failed to persist")
+	}
+	click(t, f, "profiles", "rename-2")
+	for range screens.NameLimit {
+		click(t, f, "key-w")
+	}
+	if len(f.Editor.Draft) != screens.NameLimit {
+		t.Fatal("character limit")
+	}
+	click(t, f, "back", "rename-2", "erase", "erase", "erase", "saveName")
+	if f.Screen != screens.NameEntry || len(f.Editor.Draft) != 0 {
+		t.Fatal("blank name accepted")
+	}
+	click(t, f, "back", "2")
+	if f.Player().Name != "P 7" {
+		t.Fatal("cancel lost existing name")
+	}
+}
+
 func TestThreeClicks(t *testing.T) {
 	store := profile.Store{Root: t.TempDir()}
 	f := open(t, store)
@@ -202,21 +294,21 @@ func TestAudioAndBindingPersistence(t *testing.T) {
 	click(t, f, "profiles", "3", "settings", "toggle-music", "sounds")
 	drive(t, f, Input{Point: image.Pt(800, 390), Held: true})
 	click(t, f, "tab-controls", "style-2", "confirm")
-	drive(t, f, Input{Face: 2, Back: true, Pad: true})
+	drive(t, f, Input{Button: 2, Back: true, Pad: true})
 	if f.Screen != screens.Settings || f.Capture != "" {
 		t.Fatal("captured input leaked")
 	}
 	f = open(t, store)
-	if f.Slot != 3 || f.Machine.Sounds != 0 || f.Machine.MusicLevel() != 0 || f.Machine.Volume != 35 || f.Machine.PadStyle != 2 || f.Player().Confirm != 1 || f.Player().Cancel != 0 {
+	if f.Slot != 3 || f.Machine.Sounds != 0 || f.Machine.MusicLevel() != 0 || f.Machine.Volume != 35 || f.Machine.PadStyle != 2 || f.Player().Bindings[profile.Select] != 1 || f.Player().Bindings[profile.Back] != 0 {
 		t.Fatal(f.Slot, f.Machine, f.Player())
 	}
-	drive(t, f, Input{Face: 2, Pad: true})
+	drive(t, f, Input{Button: 2, Pad: true})
 	if f.Screen != screens.Operations {
 		t.Fatal("remapped confirm")
 	}
-	drive(t, f, Input{Face: 1, Pad: true})
+	drive(t, f, Input{Button: 1, Pad: true})
 	click(t, f, "profiles", "2")
-	if f.Player().Confirm != 0 || f.Player().Cancel != 1 {
+	if f.Player().Bindings[profile.Select] != 0 || f.Player().Bindings[profile.Back] != 1 {
 		t.Fatal("binding leak")
 	}
 	click(t, f, "settings", "tab-controls", "cancel")
