@@ -23,6 +23,12 @@ type Button struct {
 }
 
 func (b Button) Contains(p image.Point) bool {
+	if b.Kind == "technology" {
+		// The gaps above the caption and alongside the medallion are pannable.
+		d := p.Sub(image.Pt((b.Rect.Min.X+b.Rect.Max.X)/2, b.Rect.Min.Y+70))
+		caption := image.Rect(-190, 64, 190, 113)
+		return d.X*d.X+d.Y*d.Y <= 70*70 || d.In(image.Rect(43, -66, 137, -16)) || d.In(caption)
+	}
 	if b.Kind != "" {
 		return p.In(b.Rect)
 	}
@@ -70,8 +76,8 @@ func (p *Page) Say(s string, x, y, size, limit int, gold bool) {
 }
 
 func (p Page) Hit(pt image.Point) int {
-	for i, b := range p.Buttons {
-		if b.Contains(pt) {
+	for i := len(p.Buttons) - 1; i >= 0; i-- {
+		if p.Buttons[i].Contains(pt) {
 			return i
 		}
 	}
@@ -111,6 +117,7 @@ func pill(dst *ebiten.Image, b image.Rectangle, c color.RGBA) {
 }
 
 type Renderer struct {
+	Spins map[string][6]*ebiten.Image
 	Art   *ebiten.Image
 	Icons map[string]*ebiten.Image
 	Font  *text.GoTextFaceSource
@@ -191,7 +198,11 @@ func (r Renderer) Draw(dst *ebiten.Image, p Page, focus int, held, debug bool) {
 	}
 	for i, b := range p.Buttons {
 		box := b.Rect
-		if b.Kind != "" {
+		if b.ID == "sling" || b.Kind == "technology" || b.Kind == "worker" {
+			// Drawn with the gameplay view.
+		} else if b.Kind == "studio-tab" || b.Kind == "gear" {
+			r.studioControl(dst, b, i == focus)
+		} else if b.Kind != "" {
 			r.control(dst, b, i == focus)
 		} else {
 			fill, ink, shade := panel, white, color.RGBA{7, 19, 44, 255}

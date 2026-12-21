@@ -1,0 +1,30 @@
+{
+  "batch": "212-paired-token-spins",
+  "style": "Linked to 208-currency. Build both coins together as a matched pair. Use the supplied transparent PNGs as locked face textures on one shared orthographic cylindrical rig. Keep relief, outlines, forehead, snout, smile, reflections, scale and glasses faithful. Never redraw a face per frame. Duplicate the upright face on the reverse. Keep gold warm and silver cool, with identical upper-left lighting, grooves, thickness, pivot, timing and viewing angle. No text, glows, shadows outside the metal or baked backgrounds.",
+  "rig": "Square 256 px RGBA PNG, centered (128,128), 230 px disk height every frame, thickness 28 px. No trim, pitch, wobble or roll. Yaw around vertical center, right rim toward us at 030 and 060, edge on at 090, left rim visible at 120 and 150. A half-turn loops 150 to 000. Use the very same high-quality downsample of each approved master for all three 000 frames. At 090 only the reeded metal edge and two lips are visible. No mirroring of the reverse. Derive all views from a single model with fixed lighting.",
+  "subjects": [
+    {
+      "id": "slop-token",
+      "source": "slop-token-a.png",
+      "draw": "Gold A, plain polished face rim, no glasses."
+    },
+    {
+      "id": "vibe-token",
+      "source": "vibe-token-b.png",
+      "draw": "Silver B, preserve thick raised round spectacles and bridge through the turn."
+    }
+  ],
+  "angles": [
+    "000",
+    "030",
+    "060",
+    "090",
+    "120",
+    "150"
+  ],
+  "options": [
+    "Classic broad regular sidewall reeds.",
+    "Finer evenly spaced sidewall milling, same lips.",
+    "Broad grouped sidewall grooves with polished gaps."
+  ]
+}

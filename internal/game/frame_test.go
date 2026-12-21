@@ -120,7 +120,7 @@ func TestNameController(t *testing.T) {
 func TestNameMouse(t *testing.T) {
 	store := profile.Store{Root: t.TempDir()}
 	f := open(t, store)
-	click(t, f, "play", "sling", "title", "profiles", "rename-2", "space", "saveName", "key-p", "key-i", "erase", "space", "key-7", "saveName")
+	click(t, f, "play", "sling", "settings", "title", "profiles", "rename-2", "space", "saveName", "key-p", "key-i", "erase", "space", "key-7", "saveName")
 	f = open(t, store)
 	if f.Slot != 1 || f.Player().Clicks != 1 || f.Player().Name != "" || f.Players[1].Name != "P 7" {
 		t.Fatal("rename changed active slot, lost progress or failed to persist")
@@ -142,7 +142,7 @@ func TestNameMouse(t *testing.T) {
 	}
 }
 
-func TestThreeClicks(t *testing.T) {
+func TestOpeningSales(t *testing.T) {
 	store := profile.Store{Root: t.TempDir()}
 	f := open(t, store)
 	click(t, f, "profiles", "1", "play")
@@ -154,13 +154,13 @@ func TestThreeClicks(t *testing.T) {
 	if f.Player().Clicks != 0 {
 		t.Fatal("pill corner counted")
 	}
-	for i := 1; i <= 4; i++ {
-		pt := image.Pt(960, 960)
+	for i := 1; i <= 34; i++ {
+		pt := b.Rect.Min.Add(b.Rect.Max).Div(2)
 		drive(t, f, Input{Point: pt, Click: true})
 		for range 60 {
 			drive(t, f, Input{Point: pt, Held: true})
 		}
-		if f.Player().Clicks != min(i, 3) || f.Player().Awards[achieve.FirstToken] != (i >= 3) {
+		if f.Player().Clicks != i || f.Player().Awards[achieve.FirstToken] != (i >= 3) {
 			t.Fatalf("click %d: %+v", i, f.Player())
 		}
 		if i == 2 {
@@ -171,12 +171,37 @@ func TestThreeClicks(t *testing.T) {
 	}
 	f = open(t, store)
 	click(t, f, "profiles", "1", "play")
-	if f.Player().Clicks != 3 || !f.Player().Awards[achieve.FirstToken] || f.toast != 0 {
+	if f.Player().Clicks != 34 || !f.Player().Awards[achieve.FirstToken] || f.toast != 0 {
 		t.Fatal("reward missing or replayed")
 	}
-	click(t, f, "title", "profiles", "2", "play")
+	click(t, f, "settings", "title", "profiles", "2", "play")
 	if f.Player().Clicks != 0 || len(f.Player().Awards) != 0 {
 		t.Fatal("profile leak")
+	}
+}
+
+func TestResumeCoinAndKeepClicking(t *testing.T) {
+	store := profile.Store{Root: t.TempDir()}
+	f := open(t, store)
+	click(t, f, "play", "sling", "sling", "sling")
+	f = open(t, store)
+	click(t, f, "play")
+	if f.Player().Clicks != 3 || !f.Player().Awards[achieve.FirstToken] || f.toast != 0 {
+		t.Fatal("first sale did not resume cleanly")
+	}
+	click(t, f, "research", "operations", "settings", "back")
+	if f.Player().Clicks != 3 {
+		t.Fatal("gameplay navigation advanced the coin reveal")
+	}
+	f.focusID("sling")
+	selectButton := press(f.Bindings()[profile.Select])
+	drive(t, f, selectButton, Input{Held: true})
+	if f.Player().Clicks != 4 || f.Page().Buttons[f.focus].ID != "sling" {
+		t.Fatal("dismissing the coin should advance Marketing once and keep focus")
+	}
+	drive(t, f, selectButton, selectButton)
+	if f.Player().Clicks != 6 || f.Page().Buttons[f.focus].ID != "sling" {
+		t.Fatal("second sale blocked during fade")
 	}
 }
 
@@ -189,11 +214,11 @@ func TestNavigation(t *testing.T) {
 	if !f.Pad || f.Slot != 2 || f.Player().Clicks != 1 {
 		t.Fatal("pad entry")
 	}
-	drive(t, f, Input{Tab: 1}, Input{Accept: true})
+	drive(t, f, Input{DY: -1}, Input{Accept: true})
 	if f.Screen != screens.Research {
 		t.Fatal("tab to research")
 	}
-	drive(t, f, Input{DX: 1}, Input{DX: 1}, yes)
+	drive(t, f, back, yes)
 	if f.Screen != screens.Settings {
 		t.Fatal("settings")
 	}
@@ -203,6 +228,11 @@ func TestNavigation(t *testing.T) {
 		t.Fatal("volume or modal focus")
 	}
 	drive(t, f, back, back)
+	if f.Screen != screens.Research || f.Page().Buttons[f.focus].ID != "settings" {
+		t.Fatal("Back bypassed the gear")
+	}
+	drive(t, f, yes)
+	click(t, f, "title")
 	if f.Screen != screens.Title || f.Slot != 2 {
 		t.Fatal("back")
 	}
@@ -233,7 +263,7 @@ func TestSettings(t *testing.T) {
 	if f.Language() != "en" {
 		t.Fatal("player language")
 	}
-	click(t, f, "title", "profiles", "2", "play")
+	click(t, f, "settings", "title", "profiles", "2", "play")
 	if f.Language() != "es" {
 		t.Fatal("new player default")
 	}
@@ -306,8 +336,8 @@ func TestAudioAndBindingPersistence(t *testing.T) {
 	if f.Screen != screens.Operations {
 		t.Fatal("remapped confirm")
 	}
-	drive(t, f, Input{Button: 1, Pad: true})
-	click(t, f, "profiles", "2")
+	drive(t, f, Input{Button: 1, Pad: true}, Input{Button: 2, Pad: true})
+	click(t, f, "title", "profiles", "2")
 	if f.Player().Bindings[profile.Select] != 0 || f.Player().Bindings[profile.Back] != 1 {
 		t.Fatal("binding leak")
 	}

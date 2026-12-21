@@ -38,7 +38,7 @@ Copy this checklist into a new project. Mark each item verified with a build, te
 - [ ] Use locale catalogs with fallback, live switching, plural and number formats. Test pseudo-locales, accents, missing glyphs, placeholders, long strings and smallest readable text.
 - [ ] Validate content IDs, references, art coverage and audio mappings. Audition sounds together and guard against duplicate playback.
 - [ ] Gate development tools together. Plan focus visualization, art and animation galleries, audio review, wording edits and reproducible scenarios.
-- [ ] Keep scripted input tests, rendered screen reviews, optional timed captures and deterministic traces. Use temporary saves and test the actual controls. Separate visual inspection from hardware sign-off.
+- [ ] Use scripted input and deterministic replays with temporary saves. Compare resumed and uninterrupted play. Check bounds, focus and hit testing without launching the game. Leave visual and hardware evaluation to the owner.
 
 ## Before distribution
 

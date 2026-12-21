@@ -6,7 +6,9 @@ The studio celebrates increasingly horrific outcomes in the upbeat voice of soft
 
 ## Owner wording and ideas
 
-- Opening — “congratulations, you've sold your first ai generated game and earned your first slop-token”
+- Opening pig — “Congratulations on your first game.  Now you need to market it”
+- First slop-token reveal — “you've earned your first slop token!  of course, you had to spend ten slop tokens to make your first game so you'll need to earn a couple more”
+- On the next click, fading over about two seconds — “that's a good little meat puppet.”
 - Meat engineers — “hey, they're cheap because they're all unemployed”
 - Permanence — “your agents have built themselves as required, you cannot get rid of any of this now”
 - Research — “consulting agents of agentic agency”

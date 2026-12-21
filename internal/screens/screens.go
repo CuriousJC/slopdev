@@ -22,11 +22,15 @@ const (
 	Crashed       Screen = "crashed"
 	Languages     Screen = "language"
 	DeleteProfile Screen = "delete-profile"
+	Hire          Screen = "hire-worker"
 	SaveError     Screen = "save-error"
 	Exit          Screen = "quit"
 	Title         Screen = "title"
 	Profiles      Screen = "profiles"
 	NameEntry     Screen = "name-entry"
+	Tools         Screen = "tools"
+	Art           Screen = "art"
+	Animations    Screen = "animations"
 	Operations    Screen = "operations"
 	Research      Screen = "research"
 	Settings      Screen = "settings"
@@ -34,7 +38,12 @@ const (
 )
 
 type State struct {
+	Board                ui.BoardView
+	Tree                 ui.TreeView
+	Gallery              ui.Gallery
+	ArtReview            ui.ArtReview
 	Editor               NameEditor
+	HireRole             string
 	DeleteSlot           int
 	DetectedStyle        int
 	Version              string
@@ -76,6 +85,21 @@ func (s *State) Page() ui.Page {
 		hint = "pad"
 	}
 	switch s.Screen {
+	case Art:
+		s.ArtReview.Controls(&p, w)
+		return p
+	case Tools:
+		p.Add("back", w("devTools"), 778, 51, 350, 62, false, "")
+		p.Add("animations", w("animations"), 778, 153, 350, 70, true, "")
+		p.Add("view-art", w("viewArt"), 778, 255, 350, 70, false, "")
+		key := "treeReveal"
+		if s.Tree.Reveal {
+			key = "treeHide"
+		}
+		p.Add("tree-reveal", w(key), 778, 357, 350, 70, false, "")
+		return p
+	case Animations:
+		s.animations(&p)
 	case Crashed:
 		return s.crashPage()
 	case Statement, FinalChoice, ConfirmEnd, Ending, Recap:
@@ -125,6 +149,27 @@ func (s *State) Page() ui.Page {
 		confirm(&p, w("exitQuestion"), "", w("cancel"), "exit", w("quit"))
 	case DeleteProfile:
 		confirm(&p, fmt.Sprintf(w("deleteQuestion"), s.playerName(s.DeleteSlot)), w("deleteWarning"), w("cancel"), "delete", w("delete"))
+	case Hire:
+		p.Modal = true
+		player := s.Player()
+		a := player.Agents
+		job, _ := profile.JobFor(s.HireRole)
+		price := a.HirePrice(s.HireRole)
+		p.Say(fmt.Sprintf("%s  ×%d", w("role."+s.HireRole), a.Count(s.HireRole)), 960, 263, 64, 1120, true)
+		p.Say(ui.JobEffect(s.HireRole, w), 960, 390, 40, 1150, false)
+		p.Say(fmt.Sprintf(w("billChange"), a.Bill(), a.Bill()+job.Upkeep), 960, 463, 37, 1150, false)
+		p.Say(fmt.Sprintf(w("hireFunds"), player.Balance(), price), 960, 550, 40, 1150, false)
+		status := fmt.Sprintf(w("billTime"), a.SecondsLeft())
+		if a.Paused() {
+			status = fmt.Sprintf(w("recover"), a.Bill()-player.Balance())
+		} else if player.Balance() < price {
+			status = fmt.Sprintf(w("treeShort"), price-player.Balance())
+		} else {
+			p.Add("hire-worker", fmt.Sprintf(w("hire"), price), 960, 744, 680, 85, true, "")
+		}
+		p.Say(status, 960, 625, 34, 1150, false)
+		p.Add("back", w("cancel"), 960, 850, 420, 80, false, "")
+		return p
 	case SaveError:
 		p.Modal = true
 		p.Say(w("saveError"), 960, 358, 58, 1150, true)
@@ -145,10 +190,7 @@ func (s *State) Page() ui.Page {
 				continue
 			}
 			if s.Created[i] {
-				detail = fmt.Sprintf(w("progress"), player.Clicks, profile.DemoGoal)
-			}
-			if player.Clicks == profile.DemoGoal {
-				detail = w("earned")
+				detail = fmt.Sprintf("%s %d", w("sales"), player.Clicks/profile.ClicksPerSale)
 			}
 			if end := player.Finale; end != nil {
 				detail = w("lastConsumer")
@@ -165,28 +207,29 @@ func (s *State) Page() ui.Page {
 		}
 		p.Add("back", w("back"), 960, 853, 380, 94, false, "")
 	case Operations, Research:
-		p.Say(s.playerName(s.Slot), 151, 68, 38, 235, true)
-		other, tip := "research", w("researchTip")
-		if s.Screen == Research {
-			other, tip = "operations", ""
+		for i, tab := range []Screen{Operations, Research} {
+			id := string(tab)
+			p.Add(id, w(id), 154+i*264, 55, 256, 70, s.Screen == Research && tab == Operations, w(id+"Tip"))
+			b := &p.Buttons[len(p.Buttons)-1]
+			b.Kind, b.Selected = "studio-tab", s.Screen == tab
 		}
-		for i, id := range []string{other, "achievements", "settings", "title"} {
-			label := w(id)
-			if id == "settings" {
-				label = w("options")
-			}
-			p.Add(id, label, 490+389*i, 65, 357, 78, false, tip)
-			tip = ""
+		if s.Machine.DevTools {
+			p.Add("tools", w("devTools"), 778, 51, 350, 62, false, "")
 		}
+		p.Say(s.playerName(s.Slot), 1700, 45, 34, 360, true)
+		p.Add("settings", "", 1852, 1012, 88, 88, false, w("options"))
+		p.Buttons[len(p.Buttons)-1].Kind = "gear"
 		if s.Screen == Research {
-			p.Say(w("research"), 960, 900, 62, 1440, true)
-			p.Say(w("empty"), 960, 977, 38, 1600, false)
-		} else if s.Player().Clicks == profile.DemoGoal {
-			p.Say(w("reward"), 960, 863, 54, 1740, true)
-			p.Add("demo-recap", w("recap"), 1520, 963, 520, 66, false, "")
+			s.Tree.Controls(&p, *s.Player(), w)
+		} else if s.Player().Clicks == profile.ClicksPerSale {
+			// Leave the tabs and gear usable during the coin reveal.
+			p.Add("sling", "", 960, 528, 1920, 876, true, "")
 		} else {
-			p.Add("sling", w("button")+"    "+fmt.Sprintf(w("progress"), s.Player().Clicks, profile.DemoGoal), 960, 920, 720, 120, true, w("buttonTip"))
+			tile := s.Board.Marketing()
+			p.Add("sling", w("button"), tile.X, tile.Y, ui.TileSize, ui.TileSize, true, w("manualTip"))
+			s.Board.Workers(&p, *s.Player(), w)
 		}
+		return p
 	case Settings:
 		s.options(&p)
 	case Achievements:
@@ -259,6 +302,9 @@ func (s *State) options(p *ui.Page) {
 	}
 	if runtime.GOOS != "js" {
 		p.Add("quit", w("quit"), 340, 576, 560, 68, false, "")
+	}
+	if s.Machine.DevTools && runtime.GOOS != "js" {
+		p.Add("animations", w("animations"), 340, 705, 560, 68, false, "")
 	}
 	p.Add("back", w("back"), 340, 972, 560, 68, false, "")
 	p.Say(w(s.Tab), 1270, 108, 52, 1050, true)

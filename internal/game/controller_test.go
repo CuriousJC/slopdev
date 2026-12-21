@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/curiousjc/slopdev/internal/profile"
+	"github.com/curiousjc/slopdev/internal/research"
 	"github.com/curiousjc/slopdev/internal/screens"
 )
 
@@ -65,10 +66,38 @@ func TestControlReachability(t *testing.T) {
 		}
 	}
 	for _, screen := range []screens.Screen{screens.Title, screens.Profiles, screens.Languages, screens.NameEntry, screens.Operations, screens.Research, screens.Achievements, screens.Exit, screens.Statement, screens.FinalChoice, screens.ConfirmEnd, screens.Ending, screens.Recap} {
+		if screen == screens.Recap {
+			f.Player().Finale = &profile.Finale{Games: 1}
+		}
 		f.enter(screen)
 		check()
+		f.Player().Finale = nil
 	}
-	f.Player().Clicks = profile.DemoGoal
+	f.enter(screens.Settings)
+	click(t, f, "dev-tools")
+	check()
+	click(t, f, "animations")
+	check()
+	click(t, f, "back")
+	f.Player().Clicks = 33
+	f.enter(screens.Research)
+	click(t, f, "tools", "tree-reveal", "tech.marketing")
+	check()
+	for f.Tree.Offset < f.Tree.Limit(f.Player().Research) {
+		click(t, f, "tree-right")
+		check()
+	}
+	click(t, f, "tools", "tree-reveal", "operations")
+	f.Player().Research = research.Purchases{}
+	for _, id := range research.Roles {
+		f.Player().Research[id] = 1
+	}
+	f.Board = f.Board.Fit(f.Player().Research)
+	f.enter(screens.Operations)
+	check()
+	f.Player().Research = nil
+	click(t, f, "settings", "dev-tools")
+	f.Player().Clicks = profile.ClicksPerSale
 	f.enter(screens.Operations)
 	check()
 	for _, tab := range []string{"settings", "controls", "credits"} {
@@ -137,7 +166,7 @@ func TestControllerSession(t *testing.T) {
 	}
 	f = open(t, store)
 	drive(t, f, trigger)
-	if f.Screen != screens.Operations || !strings.Contains(f.hintTextForTest(), "R2") {
+	if f.Screen != screens.Operations || len(f.Page().Labels) != 1 {
 		t.Fatal("saved mapping or hint")
 	}
 	drive(t, f, trigger, Input{}, Input{})
@@ -145,6 +174,10 @@ func TestControllerSession(t *testing.T) {
 		t.Fatal("repeat")
 	}
 	drive(t, f, trigger, trigger, back)
+	if f.Screen != screens.Operations || f.Page().Buttons[f.focus].ID != "settings" {
+		t.Fatal("Back should focus the gear during the reveal")
+	}
+	drive(t, f, trigger, down, down, down, trigger)
 	if f.Screen != screens.Title || f.Player().Clicks != 3 {
 		t.Fatal("demo")
 	}
@@ -168,10 +201,10 @@ func TestLegacyBindings(t *testing.T) {
 	}
 	f = open(t, store)
 	drive(t, f, press(profile.North), press(profile.East), press(profile.West))
-	if f.Screen != screens.Title || f.Player().Clicks != 0 {
+	if f.Screen != screens.Operations || f.Player().Clicks != 0 {
 		t.Fatal("legacy bindings")
 	}
-	click(t, f, "profiles", "rename-1")
+	click(t, f, "settings", "title", "profiles", "rename-1")
 	drive(t, f, press(profile.North), press(profile.South), press(profile.North))
 	if string(f.Editor.Draft) != "Q Q" {
 		t.Fatal("space shortcut")

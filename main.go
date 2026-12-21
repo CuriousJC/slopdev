@@ -18,7 +18,6 @@ import (
 	"github.com/curiousjc/slopdev/internal/screens"
 	"github.com/curiousjc/slopdev/internal/ui"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/audio"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
@@ -27,7 +26,7 @@ const (
 	height = ui.Height
 )
 
-//go:embed assets/orb-*.png assets/glyph-*.png assets/splash-*.png assets/duello.mid docs/art/capsule.png assets/fonts/fredoka
+//go:embed assets/operations/*.png assets/operations/spins/*.png assets/orb-*.png assets/glyph-*.png assets/splash-*.png assets/duello.mid docs/art/capsule.png assets/fonts/fredoka
 var files embed.FS
 
 func read(path string) []byte {
@@ -49,7 +48,7 @@ func picture(path string) *ebiten.Image {
 type app struct {
 	boot      *splash
 	frame     *game.Frame
-	player    *audio.Player
+	score     music.Soundtrack
 	renderer  ui.Renderer
 	root      string
 	tick      uint64
@@ -66,17 +65,11 @@ func (a *app) load() {
 			a.loadFault = &report
 		}
 	}()
-	var err error
-	a.player, err = music.Start(read("assets/duello.mid"), a.frame.Machine.MusicLevel())
-	if err != nil {
-		log.Print(err)
-	}
-	if a.player != nil {
-		click := music.NewClick()
-		a.frame.OnSelect = func() {
-			if !a.frame.Machine.SoundsMuted {
-				click(a.frame.Machine.Sounds)
-			}
+	a.score.Start(read("assets/duello.mid"), a.frame.Machine.MusicLevel())
+	click := music.NewClick()
+	a.frame.OnSelect = func() {
+		if !a.frame.Machine.SoundsMuted {
+			click(a.frame.Machine.Sounds)
 		}
 	}
 	a.renderer.Icons = map[string]*ebiten.Image{}
@@ -85,6 +78,17 @@ func (a *app) load() {
 	}
 	for _, id := range []string{"rainbow", "vitae"} {
 		a.renderer.Icons[id] = picture("assets/orb-" + id + ".png")
+	}
+	for _, id := range []string{"slop-token", "vibe-token", "marketing", "builder", "marketing-agent", "guide", "options", "artist", "engineer", "designer", "marketer", "machine"} {
+		a.renderer.Icons[id] = picture("assets/operations/" + id + ".png")
+	}
+	a.renderer.Spins = map[string][6]*ebiten.Image{}
+	for _, id := range []string{"slop-token", "vibe-token"} {
+		var views [6]*ebiten.Image
+		for i := range views {
+			views[i] = picture(fmt.Sprintf("assets/operations/spins/%s-%03d.png", id, 30*i))
+		}
+		a.renderer.Spins[id] = views
 	}
 	a.renderer.Art = picture("docs/art/capsule.png")
 }
@@ -143,10 +147,19 @@ func (a *app) Update() error {
 			steps = 2
 		}
 		for range steps {
-			if a.boot.update() {
+			done := a.boot.update()
+			// fadeFrom is set only after the loader has published both players.
+			if a.boot.fadeFrom != 0 {
+				remaining := splashFadeTicks - (a.boot.tick - a.boot.fadeFrom)
+				a.score.FadeIntro(a.frame.Machine.MusicLevel(), float64(remaining)/splashFadeTicks)
+			}
+			if done {
+				a.score.EndIntro()
 				a.boot = nil
 				if a.loadFault != nil {
 					a.fail(*a.loadFault)
+				} else {
+					a.score.PlayTheme(a.frame.Machine.MusicLevel())
 				}
 				return nil
 			}
@@ -161,8 +174,8 @@ func (a *app) Update() error {
 		a.fail(crashlog.Capture(a.screen(), "update", a.tick, err))
 		return nil
 	}
-	if a.frame.Machine.MusicLevel() != before.MusicLevel() && a.player != nil {
-		a.player.SetVolume(float64(a.frame.Machine.MusicLevel()) * 0.002)
+	if a.frame.Machine.MusicLevel() != before.MusicLevel() {
+		a.score.PlayTheme(a.frame.Machine.MusicLevel())
 	}
 	if a.frame.Machine.Fullscreen != before.Fullscreen {
 		ebiten.SetFullscreen(a.frame.Machine.Fullscreen)
@@ -221,7 +234,7 @@ func (a *app) initialize() {
 	a.start()
 }
 
-func run(root string) (err error) {
+func run(root string, animations bool) (err error) {
 	a := &app{root: root}
 	defer func() {
 		if v := recover(); v != nil {
@@ -237,6 +250,9 @@ func run(root string) (err error) {
 	ebiten.SetWindowClosingHandled(true)
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	a.initialize()
+	if animations && a.failure == nil {
+		a.frame.OpenAnimations()
+	}
 	return ebiten.RunGame(a)
 }
 
@@ -268,8 +284,12 @@ func previewFinale() *profile.Finale {
 func main() {
 	root := flag.String("save-dir", "", "override local save folder for testing")
 	preview := flag.Bool("endgame-preview", false, "open a disposable studio with one remaining consumer")
+	animations := flag.Bool("animations", false, "open the animation viewer with temporary developer settings")
 	flag.Parse()
-	if *preview {
+	if *animations && *preview {
+		log.Fatal("choose one preview mode")
+	}
+	if *preview || *animations {
 		dir, err := os.MkdirTemp("", "slopdev-preview-*")
 		if err != nil {
 			log.Fatal(err)
@@ -282,13 +302,24 @@ func main() {
 		}()
 		*root = dir
 		store := profile.Store{Root: dir}
-		p, _, err := store.Player(1, "en")
-		if err != nil {
-			log.Fatal(err)
-		}
-		p.Finale = previewFinale()
-		if err = store.SavePlayer(1, p); err != nil {
-			log.Fatal(err)
+		if *animations {
+			m, err := store.Machine()
+			if err != nil {
+				log.Fatal(err)
+			}
+			m.Language, m.DevTools = "en", true
+			if err := store.SaveMachine(m); err != nil {
+				log.Fatal(err)
+			}
+		} else {
+			p, _, err := store.Player(1, "en")
+			if err != nil {
+				log.Fatal(err)
+			}
+			p.Finale = previewFinale()
+			if err = store.SavePlayer(1, p); err != nil {
+				log.Fatal(err)
+			}
 		}
 	}
 	if *root == "" {
@@ -298,7 +329,7 @@ func main() {
 		}
 		*root = filepath.Join(dir, "slopdev")
 	}
-	if err := run(*root); err != nil {
+	if err := run(*root, *animations); err != nil {
 		log.Fatal(err)
 	}
 }
