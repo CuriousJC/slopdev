@@ -4,7 +4,6 @@ package game
 import (
 	"errors"
 	"fmt"
-	"github.com/curiousjc/slopdev/internal/crashlog"
 	"image"
 	"log"
 	"maps"
@@ -14,6 +13,7 @@ import (
 
 	"github.com/curiousjc/slopdev/data"
 	"github.com/curiousjc/slopdev/internal/achieve"
+	"github.com/curiousjc/slopdev/internal/crashlog"
 	"github.com/curiousjc/slopdev/internal/profile"
 	"github.com/curiousjc/slopdev/internal/screens"
 	"github.com/curiousjc/slopdev/internal/ui"
@@ -22,6 +22,9 @@ import (
 
 type Frame struct {
 	screens.State
+	opening            ui.Opening
+	award              ui.Discovery
+	unsavedTicks       int
 	store              profile.Store
 	devices            devices
 	focus, age, toast  int
@@ -30,6 +33,7 @@ type Frame struct {
 	mouse, held, debug bool
 	stack              []location
 	drag               string
+	pan                panGesture
 	openLink           func(string)
 	OnSelect           func()
 }
@@ -88,6 +92,9 @@ func New(store profile.Store) (*Frame, error) {
 }
 
 func (f *Frame) enter(s screens.Screen) {
+	if f.notice == "unfinished" {
+		f.toast = 0
+	}
 	f.Screen = s
 	f.age, f.focus = 0, 0
 	for i, b := range f.Page().Buttons {
@@ -97,6 +104,7 @@ func (f *Frame) enter(s screens.Screen) {
 		}
 	}
 	f.drag = ""
+	f.pan = panGesture{}
 }
 
 func (f *Frame) focusID(id string) {
@@ -118,6 +126,12 @@ func (f *Frame) push(s screens.Screen) {
 }
 
 func (f *Frame) back() {
+	if f.Screen == screens.Art {
+		f.ArtReview = ui.ArtReview{}
+	}
+	if f.Screen == screens.Animations {
+		f.Gallery = ui.Gallery{}
+	}
 	if f.Screen == screens.NameEntry {
 		f.Editor = screens.NameEditor{}
 	}
@@ -135,10 +149,8 @@ func (f *Frame) back() {
 		f.enter(screens.Recap)
 	case screens.Recap:
 		f.title()
-	case screens.Research:
-		f.enter(screens.Operations)
-	case screens.Operations:
-		f.title()
+	case screens.Operations, screens.Research:
+		f.focusID("settings")
 	}
 }
 
@@ -154,6 +166,7 @@ func (f *Frame) savePlayer() error {
 		return err
 	}
 	f.Created[f.Slot-1] = true
+	f.unsavedTicks = 0
 	if f.Machine.Active != f.Slot {
 		f.Machine.Active = f.Slot
 		return f.store.SaveMachine(f.Machine)
@@ -167,9 +180,46 @@ var links = map[string]string{
 	"website": "https://ambivalent.systems/",
 }
 
+// OpenAnimations uses the same return path for a direct developer launch
+// and the Settings button. Only the temporary launch starts from Title.
+func (f *Frame) OpenAnimations() {
+	if !f.Machine.DevTools || (f.Screen != screens.Title && f.Screen != screens.Settings && f.Screen != screens.Operations && f.Screen != screens.Research) {
+		return
+	}
+	f.Gallery = ui.NewGallery(os.DirFS(".scratch/animations"), f.Word)
+	f.Gallery.Paused = f.Machine.ReducedMotion
+	f.push(screens.Animations)
+}
+
 func (f *Frame) act(id string) error {
+	if f.Screen == screens.Art && id != "back" {
+		return f.artAction(id)
+	}
 	if f.Screen == screens.NameEntry {
 		return f.editName(id)
+	}
+	if f.Screen == screens.Animations {
+		g := &f.Gallery
+		if g.Control(id) {
+			return nil
+		}
+		if id == "anim-page" {
+			first := (g.Index/screens.ClipsPerPage + 1) * screens.ClipsPerPage
+			if first >= len(g.Clips) {
+				first = 0
+			}
+			g.Select(first)
+			f.focusID(id)
+			return nil
+		}
+		if strings.HasPrefix(id, "clip-") {
+			for i := range g.Clips {
+				if id == fmt.Sprintf("clip-%d", i) {
+					g.Select(i)
+					return nil
+				}
+			}
+		}
 	}
 	if url := links[id]; url != "" {
 		f.openLink(url)
@@ -192,13 +242,40 @@ func (f *Frame) act(id string) error {
 	case "report":
 		return f.reveal()
 	case "exit":
+		if f.InStudio && f.unsavedTicks > 0 {
+			if err := f.savePlayer(); err != nil {
+				return err
+			}
+		}
 		return ebiten.Termination
 	case "back":
 		f.back()
+	case "tools":
+		if f.Machine.DevTools {
+			f.push(screens.Tools)
+		}
+	case "view-art":
+		if f.Screen != screens.Tools || !f.Machine.DevTools {
+			return nil
+		}
+		items := data.ArtItems()
+		picks, err := f.store.ArtPicks()
+		if err != nil || len(items) == 0 {
+			f.back()
+			f.notify("artError")
+			return nil
+		}
+		f.back()
+		f.ArtReview = ui.ArtReview{Items: items, Picks: picks, Paused: f.Machine.ReducedMotion}
+		f.ArtReview.Refresh()
+		f.push(screens.Art)
+	case "animations":
+		if f.Screen == screens.Tools {
+			f.back()
+		}
+		f.OpenAnimations()
 	case "statement":
 		f.push(screens.Statement)
-	case "demo-recap":
-		f.push(screens.Recap)
 	case "confirm-end":
 		f.push(screens.ConfirmEnd)
 	case "convert":
@@ -230,12 +307,33 @@ func (f *Frame) act(id string) error {
 			return err
 		}
 		f.InStudio = true
+		f.unsavedTicks = 0
+		f.award = ui.Discovery{}
+		f.Board = (ui.BoardView{}).Fit(f.Player().Research)
+		f.Tree = ui.TreeView{}
+		f.opening = ui.NewOpening(f.Player().Clicks)
 		f.enter(screens.Operations)
 	case "title":
+		if f.InStudio && f.unsavedTicks > 0 {
+			if err := f.savePlayer(); err != nil {
+				return err
+			}
+		}
 		f.title()
 	case "operations", "research":
+		if id == "operations" {
+			f.award = ui.Discovery{}
+		}
+		if id == "research" {
+			f.opening.SettleSale()
+		}
 		f.enter(screens.Screen(id))
 	case "settings", "achievements", "language", "profiles", "quit":
+		if id == "settings" && f.InStudio && f.unsavedTicks > 0 {
+			if err := f.savePlayer(); err != nil {
+				return err
+			}
+		}
 		if id == "settings" {
 			f.Tab = "settings"
 		}
@@ -259,7 +357,9 @@ func (f *Frame) act(id string) error {
 		f.Machine.Fullscreen = !f.Machine.Fullscreen
 		return f.store.SaveMachine(f.Machine)
 	case "dev-tools":
+		f.Tree = ui.TreeView{}
 		f.Machine.DevTools = !f.Machine.DevTools
+		f.focusID("dev-tools")
 		f.debug = false
 		return f.store.SaveMachine(f.Machine)
 	case "music", "sounds":
@@ -275,21 +375,66 @@ func (f *Frame) act(id string) error {
 	case "reset":
 		f.Player().Bindings = profile.Defaults()
 		return f.savePlayer()
+	case "tree-left", "tree-right":
+		delta := 1
+		if id == "tree-left" {
+			delta = -1
+		}
+		f.scrollTree(delta)
+	case "tree-reveal":
+		if f.Machine.DevTools {
+			if f.Screen == screens.Tools {
+				f.back()
+			}
+			f.Tree = ui.TreeView{Reveal: !f.Tree.Reveal}
+			f.focusID("tools")
+		}
+	case "tree-buy":
+		p := f.Player()
+		if p.BuyResearch(f.Tree.Selected) {
+			f.Board = f.Board.Fit(p.Research)
+			f.award = f.Tree.Celebrate(f.Tree.Selected, f.Machine.ReducedMotion)
+			f.focusID("research")
+			f.focusID("tech." + f.Tree.Selected)
+			return f.savePlayer()
+		}
+	case "role.marketing", "role.artist", "role.engineer", "role.marketer", "role.designer":
+		f.HireRole = strings.TrimPrefix(id, "role.")
+		f.opening.SettleSale()
+		f.push(screens.Hire)
+	case "hire-worker":
+		if f.Screen == screens.Hire && f.Player().Hire(f.HireRole) {
+			if err := f.savePlayer(); err != nil {
+				return err
+			}
+			f.back()
+		}
 	case "sling":
 		p := f.Player()
-		if p.Clicks >= profile.DemoGoal {
+		paused := p.Agents.Paused()
+		payout := p.Marketing()
+		f.opening.Click(p.Clicks, payout)
+		if paused && !p.Agents.Paused() {
+			f.opening.Payment(p.Agents.Bill())
+		}
+		if p.Clicks == profile.ClicksPerSale {
+			p.Awards = maps.Clone(p.Awards)
+			achieve.Award(p.Awards, achieve.FirstToken)
+		}
+		f.focusID("sling")
+		return f.savePlayer()
+	default:
+		if key, ok := strings.CutPrefix(id, "tech."); ok && f.Screen == screens.Research {
+			f.Tree.Selected = key
+			if f.focus >= 0 {
+				f.Tree.Show(f.Page().Buttons[f.focus], f.Player().Research)
+			}
+			f.focusID(id)
+			if !f.mouse {
+				f.focusID("tree-buy")
+			}
 			return nil
 		}
-		p.Clicks++
-		if p.Clicks == profile.DemoGoal {
-			p.Awards = maps.Clone(p.Awards)
-			if achieve.Award(p.Awards, achieve.FirstToken) {
-				f.notify("first")
-			}
-			f.focus = 0
-		}
-		return f.store.SavePlayer(f.Slot, *p)
-	default:
 		if slices.Contains(screens.BindingIDs[:], id) {
 			f.Capture = id
 			f.Countdown = 300
@@ -333,8 +478,60 @@ func (f *Frame) act(id string) error {
 				return f.savePlayer()
 			}
 		}
+		if f.Screen == screens.Operations && (id == "builder" || strings.HasPrefix(id, "role.")) {
+			f.notify("unfinished")
+			f.toast = 90
+			return nil
+		}
 		return fmt.Errorf("unknown action %q", id)
 	}
+	return nil
+}
+
+func (f *Frame) artAction(id string) error {
+	a := &f.ArtReview
+	switch id {
+	case "art-prev", "art-next":
+		delta := 1
+		if id == "art-prev" {
+			delta = -1
+		}
+		a.Index = (a.Index + delta + len(a.Items)) % len(a.Items)
+		a.Legacy = false
+	case "art-play":
+		a.Paused = !a.Paused
+		return nil
+	case "art-step":
+		a.Paused = true
+		a.Tick = (a.Tick/10 + 1) * 10 % 60
+		return nil
+	case "art-bg":
+		a.Ground = (a.Ground + 1) % 4
+		return nil
+	case "art-legacy":
+		a.Legacy = !a.Legacy
+	case "art-reload":
+	default:
+		if label, ok := strings.CutPrefix(id, "pick-"); ok && !a.Legacy {
+			i := strings.Index("ABC", label)
+			if len(label) != 1 || i < 0 || a.Images[i] == nil {
+				return nil
+			}
+			next := maps.Clone(a.Picks)
+			if next[a.Key()] == label {
+				delete(next, a.Key())
+			} else {
+				next[a.Key()] = label
+			}
+			if err := f.store.SaveArtPicks(next); err != nil {
+				return err
+			}
+			a.Picks = next
+		}
+		return nil
+	}
+	a.Refresh()
+	f.focusID(id)
 	return nil
 }
 
@@ -406,8 +603,44 @@ func (f *Frame) Step(in Input) error {
 	if f.Machine.ReducedMotion {
 		f.Editor.Ticks = 0
 	}
+	if f.Screen == screens.Art && !f.ArtReview.Paused {
+		f.ArtReview.Tick = (f.ArtReview.Tick + 1) % 60
+	}
+	if f.Screen == screens.Animations && !in.Click && !in.Accept && in.Button == 0 {
+		f.Gallery.Tick()
+	}
 	before := *f
+	checkpoint := false
+	if f.Screen == screens.Operations || f.Screen == screens.Research {
+		f.opening.Tick(f.Machine.AnimationSpeed)
+		if f.Screen == screens.Research {
+			f.award.Tick(f.Machine.AnimationSpeed, f.Machine.ReducedMotion)
+		}
+		var earned int
+		checkpoint, earned = f.Player().Advance()
+		if f.Player().Built > before.Player().Built {
+			f.opening.VibeAge = 90
+		}
+		if earned > 0 && f.Screen == screens.Operations {
+			f.opening.Sale(false, earned)
+		} else if earned > 0 {
+			f.opening.ResearchIncome(earned)
+		}
+		if f.Player().Agents.Spent != before.Player().Agents.Spent {
+			f.opening.Payment(f.Player().Agents.Bill())
+			// Upkeep can remove the focused buy button before input runs.
+			if f.Screen == screens.Research && f.focus >= len(f.Page().Buttons) {
+				f.focus = -1
+				f.focusID("tech." + f.Tree.Selected)
+			}
+		}
+		f.unsavedTicks++
+	}
 	err := f.step(in)
+	if err == nil && f.InStudio && f.unsavedTicks > 0 && (checkpoint || f.unsavedTicks >= 300) {
+		err = f.savePlayer()
+	}
+
 	var disk *os.PathError
 	var rename *os.LinkError
 	if errors.As(err, &disk) || errors.As(err, &rename) {
@@ -419,6 +652,17 @@ func (f *Frame) Step(in Input) error {
 		return nil
 	}
 	return err
+}
+
+func (f *Frame) scrollTree(delta int) {
+	next := max(0, min(f.Tree.Limit(f.Player().Research), f.Tree.Offset+delta*ui.ColumnWidth))
+	if next != f.Tree.Offset {
+		f.Tree.Offset = next
+	}
+	f.focusID("tree-right")
+	if delta < 0 {
+		f.focusID("tree-left")
+	}
 }
 
 func (f *Frame) step(in Input) error {
@@ -434,6 +678,9 @@ func (f *Frame) step(in Input) error {
 			f.Capture = ""
 		}
 		return nil
+	}
+	if in.Wheel != 0 {
+		in.Tab = in.Wheel
 	}
 	shortcut := ""
 	if in.Button > 0 && !in.Click {
@@ -464,7 +711,24 @@ func (f *Frame) step(in Input) error {
 		}
 	}
 
+	if !in.Held || in.Click || in.Back || in.Accept || in.Button != 0 || in.Tab != 0 || in.DX != 0 || in.DY != 0 {
+		f.pan = panGesture{}
+	}
+	if f.Screen == screens.Research && in.Tab != 0 && (in.Wheel != 0 || in.Pad) {
+		f.mouse, f.Pad = in.Wheel != 0, in.Pad
+		f.scrollTree(in.Tab)
+		if f.mouse {
+			f.previous = in.Point
+			f.focus = f.Page().Hit(in.Point)
+			f.age = 0
+		}
+		return nil
+	}
 	p := f.Page()
+	if f.Screen == screens.Tools && in.Click && p.Hit(in.Point) < 0 {
+		f.back()
+		return nil
+	}
 	if f.toast > 0 && (!p.Modal || f.notice != "first") {
 		f.toast--
 	}
@@ -500,6 +764,9 @@ func (f *Frame) step(in Input) error {
 		f.drag = ""
 	}
 	if f.mouse {
+		if f.panBoard(p, in) {
+			return nil
+		}
 		if f.drag == "" {
 			f.focus = p.Hit(in.Point)
 		}
@@ -522,6 +789,12 @@ func (f *Frame) step(in Input) error {
 			return f.volume(b.ID, b.Value+5*in.DX)
 		}
 		f.focus = p.Move(f.focus, in.DX, in.DY)
+	}
+	if !f.mouse && f.Screen == screens.Research && f.focus >= 0 && (in.Tab != 0 || in.DX != 0 || in.DY != 0) {
+		if b := p.Buttons[f.focus]; b.Kind == "technology" && f.Tree.Show(b, f.Player().Research) {
+			p = f.Page()
+			f.focusID(b.ID)
+		}
 	}
 	if f.focus != old {
 		f.age = 0
@@ -571,7 +844,12 @@ func (f *Frame) Update() error {
 		ebiten.SetCursorMode(mode)
 	}
 	shape := ebiten.CursorShapeDefault
-	if f.mouse && f.focus >= 0 && !f.Page().Buttons[f.focus].Disabled {
+	if f.pan.active {
+		shape = ebiten.CursorShapeMove
+		if f.pan.thumb || f.Screen == screens.Research {
+			shape = ebiten.CursorShapeEWResize
+		}
+	} else if f.mouse && f.focus >= 0 && !f.Page().Buttons[f.focus].Disabled {
 		shape = ebiten.CursorShapePointer
 	}
 	ebiten.SetCursorShape(shape)
@@ -586,17 +864,70 @@ func (f *Frame) Draw(dst *ebiten.Image, r ui.Renderer) {
 		r.DrawFault(dst, p, f.focus)
 		return
 	}
-	r.Background(dst, f.InStudio && !p.Modal, p.Front)
-	if f.InStudio && !p.Modal {
-		ui.Bar(dst)
+	if f.Screen == screens.Art {
+		r.DrawArt(dst, f.ArtReview)
+	} else if f.Screen == screens.Tools {
+		studio := f.State
+		studio.Screen = screens.Operations
+		if len(f.stack) > 0 && f.stack[len(f.stack)-1].screen == screens.Research {
+			studio.Screen = screens.Research
+		}
+		background := studio.Page()
+		r.Studio(dst, background, f.opening, f.Board, *f.Player(), studio.Screen == screens.Operations, f.Machine.ReducedMotion, -1, false, f.Word)
+		if studio.Screen == screens.Research {
+			r.DrawTree(dst, background, f.Tree, f.Player().Research, -1)
+		}
+		r.Draw(dst, background, -1, false, false)
+		ui.DrawTools(dst)
+	} else if f.Screen == screens.Animations {
+		r.DrawGallery(dst, f.Gallery)
+	} else if f.Screen == screens.Hire {
+		studio := f.State
+		studio.Screen = screens.Operations
+		background := studio.Page()
+		r.Studio(dst, background, f.opening, f.Board, *f.Player(), true, f.Machine.ReducedMotion, -1, false, f.Word)
+		r.Draw(dst, background, -1, false, false)
+	} else if f.Screen == screens.Operations || f.Screen == screens.Research {
+		board := f.Board
+		if f.Screen == screens.Research {
+			board.X = f.Tree.Offset
+			board.Y = 0
+		}
+		r.Studio(dst, p, f.opening, board, *f.Player(), f.Screen == screens.Operations, f.Machine.ReducedMotion, f.focus, f.held, f.Word)
+		if f.Screen == screens.Research {
+			r.DrawTree(dst, p, f.Tree, f.Player().Research, f.focus)
+		}
+	} else {
+		r.Background(dst, f.InStudio && !p.Modal, p.Front)
+		if f.InStudio && !p.Modal {
+			ui.Bar(dst)
+		}
 	}
 	r.Draw(dst, p, f.focus, f.held && !f.Machine.ReducedMotion, f.debug)
 	if f.toast > 0 && (!p.Modal || f.notice != "first") {
 		y := 190
+		if f.notice == "unfinished" {
+			y = 343
+		}
 		if p.Modal || p.Front {
 			y = 90
 		}
 		r.Notice(dst, f.Word(f.notice), y)
+	} else if f.Screen == screens.Operations || f.Screen == screens.Research {
+		if f.award.ID != "" && f.Screen == screens.Research {
+			r.Discovery(dst, f.award, f.Player().Research, f.Word)
+		}
+		if !f.pan.active && (f.Screen == screens.Research || f.Player().Clicks != profile.ClicksPerSale) {
+			var b ui.Button
+			if f.focus >= 0 {
+				b = p.Buttons[f.focus]
+			} else if f.mouse {
+				b = ui.MeterTip(f.previous, f.Board, f.Screen == screens.Operations, *f.Player(), f.Word)
+			}
+			if (f.award.ID == "" || b.ID != "tech."+f.award.ID) && (f.age > 12 || f.Pad) && !f.held {
+				r.GameplayTip(dst, b, *f.Player(), f.Tree, f.Word)
+			}
+		}
 	} else if f.age > 40 && f.focus >= 0 && p.Buttons[f.focus].Tip != "" {
 		y := 750
 		if p.Front {

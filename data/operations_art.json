@@ -1,0 +1,183 @@
+{
+  "style": "Slopdev, a cheerful arcade tycoon about pigs automating game development. Match reference/capsule.png and reference/medallions.png. Glossy dimensional candy surfaces, bold simple silhouettes, upper-left softbox, broad specular highlights, deep saturated contact shading. Separate against Arcade blue #159AFF and navy #10264B. One centered upright object, transparent square RGBA PNG, 5% clear margins. Clean antialiased contour. No words, numbers, type, watermark, background, floating effects, cast shadow outside the object or baked checkerboard. The game adds labels, progress, highlights and motion.",
+  "families": {
+    "coin": "Orthographic face-on minted coin. Perfect circle at 90% canvas, exact centered pivot. Raised laughing pig head spanning two thirds of disk, crescent eyes, two ears, oval snout with two nostrils and open grin. All details struck in the same metal. Recessed field, raised rim one tenth diameter. Legible at 24 px. Three different master designs for selection before deriving spin views.",
+    "pig": "Pink software pig portrait inside a complete glossy orange-rimmed circular medallion, deep navy inset. Keep the ears, snout, delighted grin and job accessory clear at 48 px. Head fills inset. No torso.",
+    "human": "Emoji-yellow human head and hands with blue circular rim around navy inset. Friendly, expressive, distinct job silhouette. Clear at 48 px.",
+    "machine": "Physical robot pig in a silver circular rim around navy inset. Distinct from a software worker and a coin. Clear at 48 px.",
+    "icon": "Isolated chunky UI icon. Make the purpose unmistakable in silhouette. Rounded beveled forms, minimal detail."
+  },
+  "items": [
+    {
+      "batch": "208-currency",
+      "id": "slop-token",
+      "family": "coin",
+      "size": 1024,
+      "display": "476, 120, 48, 24",
+      "draw": "Default slop-token. Brilliant #FFD326 gold with honey bevels, amber recesses and lemon highlight. Match the coins in the capsule.",
+      "options": [
+        "Broad polished plain rim, bold shallow stamp.",
+        "Fine radial notches on inner rim, deeply sculpted grin.",
+        "Stepped double rim, softly inflated cheek relief."
+      ]
+    },
+    {
+      "batch": "208-currency",
+      "id": "vibe-token",
+      "family": "coin",
+      "size": 1024,
+      "display": "120, 48, 24",
+      "draw": "Vibe token. Bright cool silver, platinum edges, steel-blue recesses. Pig wears prominent round glasses with an obvious raised bridge. Distinguish from gold by silhouette of glasses.",
+      "options": [
+        "Thick wire spectacles, polished outer rim.",
+        "Oversized round goggles, stepped rim.",
+        "Raised double-ring glasses and radial milled rim."
+      ]
+    },
+    {
+      "batch": "209-operations",
+      "id": "marketing",
+      "family": "icon",
+      "size": 1024,
+      "display": "330, 96, 48",
+      "draw": "Manual Marketing button. A white and golden yellow loudhailer facing right with three short raised sound rays inside orange circular rim with navy field.",
+      "options": [
+        "Side view, broad flared horn.",
+        "Three-quarter horn with gold interior.",
+        "Compact toy bullhorn tilted up slightly with wide handle."
+      ]
+    },
+    {
+      "batch": "209-operations",
+      "id": "builder",
+      "family": "pig",
+      "size": 1024,
+      "display": "330, 96, 48",
+      "draw": "Slop-Engineer in a golden construction hard hat.",
+      "options": [
+        "Single raised ridge, chunky brim.",
+        "Wide low helmet with silver rivets.",
+        "Tall three-ridge hat with tiny inspection light."
+      ]
+    },
+    {
+      "batch": "209-operations",
+      "id": "marketing-agent",
+      "family": "pig",
+      "size": 1024,
+      "display": "330, 96, 48",
+      "draw": "Slop-Marketer wearing mint headphones with a boom mic by the grin.",
+      "options": [
+        "Thick round ear cups.",
+        "Slim headband and big padded square cups.",
+        "Retro chrome headband with turquoise ear cushions."
+      ]
+    },
+    {
+      "batch": "210-workers",
+      "id": "artist",
+      "family": "pig",
+      "size": 1024,
+      "display": "330, 96, 48",
+      "draw": "Slop-Artist with paint tools.",
+      "options": [
+        "Violet beret with brush tucked behind ear.",
+        "Paint-splashed coral cap and chunky brush.",
+        "Teal beret and miniature palette at cheek."
+      ]
+    },
+    {
+      "batch": "210-workers",
+      "id": "engineer",
+      "family": "human",
+      "size": 1024,
+      "display": "330, 96, 48",
+      "draw": "Meat Engineer, yellow human.",
+      "options": [
+        "Orange hard hat and safety glasses.",
+        "Black curls and thick square glasses, pencil at ear.",
+        "Utility goggles pushed up over tousled hair."
+      ]
+    },
+    {
+      "batch": "210-workers",
+      "id": "designer",
+      "family": "human",
+      "size": 1024,
+      "display": "330, 96, 48",
+      "draw": "Meat Artist, yellow human.",
+      "options": [
+        "Purple beret and red paint brush.",
+        "Short turquoise fringe, pencil above ear.",
+        "Splattered head scarf and brush."
+      ]
+    },
+    {
+      "batch": "210-workers",
+      "id": "marketer",
+      "family": "human",
+      "size": 1024,
+      "display": "330, 96, 48",
+      "draw": "Meat Marketer, yellow human.",
+      "options": [
+        "Slick hair and call center headset.",
+        "Oversized smile and tiny bullhorn.",
+        "High ponytail, chunky headphones and boom mic."
+      ]
+    },
+    {
+      "batch": "211-marketer-headset",
+      "id": "marketer-headset",
+      "revises": "210-workers/marketer",
+      "references": ["210-workers/marketer-c.png", "209-operations/marketing-agent-a.png"],
+      "family": "human",
+      "size": 1024,
+      "display": "96, 48, 330",
+      "draw": "Linked revision of 210-workers/marketer C. Edit reference/marketer-c.png. Preserve her yellow face, brown high ponytail, pink tie, smile, thumbs-up, glossy blue human rim and navy field. Fit the exact headset from reference/marketing-agent-a.png to her head. Match the glossy mint headband, rounded mint shells, charcoal cushions, dark curved boom on viewer right and mint capsule mic. On BOTH visible cup faces reproduce the pig's raised pale cream megaphone with three sound rays in the same orientation. Keep the emblems unobstructed and readable at 48 px. Remove the old yellow headphone trim. Preserve the human silhouette and blue rim. The pig is a headset reference only.",
+      "options": [
+        "Closest to C. Lower her fingertips to the lower edge of the viewer-left cup, exposing its emblem. Keep the original pose.",
+        "Lower the touching hand out of view. Preserve the thumbs-up and show both cup faces fully with the original badge proportions.",
+        "Keep fingertips under the cup, turn the cup faces slightly toward camera and enlarge the relief emblems by 15 percent for small-size readability."
+      ]
+    },
+    {
+      "batch": "210-workers",
+      "id": "machine",
+      "family": "machine",
+      "size": 1024,
+      "display": "330, 96, 48",
+      "draw": "Slop-Machine with mechanical snout and cheerful glowing cyan eyes.",
+      "options": [
+        "Segmented titanium faceplates.",
+        "Bolted chrome cheeks with vented ears.",
+        "Brushed steel shell with cyan visor."
+      ]
+    },
+    {
+      "batch": "209-operations",
+      "id": "guide",
+      "family": "icon",
+      "size": 1024,
+      "display": "218",
+      "draw": "Standalone cheerful pink pig tutor head from capsule. Looks slightly left toward a separate speech bubble. No bubble, coin or rim.",
+      "options": [
+        "Open laughing grin.",
+        "Wide-eyed delighted smile.",
+        "Winking conspiratorial grin."
+      ]
+    },
+    {
+      "batch": "209-operations",
+      "id": "options",
+      "family": "icon",
+      "size": 512,
+      "display": "88",
+      "draw": "Options gear. Chunky cobalt steel cog with silver bevels and transparent center hole. No backing disk.",
+      "options": [
+        "Six broad teeth.",
+        "Eight rounded teeth.",
+        "Eight teeth with gold inner trim."
+      ]
+    }
+  ]
+}

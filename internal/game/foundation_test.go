@@ -13,7 +13,7 @@ import (
 func TestDeleteAndClose(t *testing.T) {
 	store := profile.Store{Root: t.TempDir()}
 	f := open(t, store)
-	click(t, f, "play", "sling", "title", "profiles", "rename-2", "key-x", "saveName", "delete-1")
+	click(t, f, "play", "sling", "settings", "title", "profiles", "rename-2", "key-x", "saveName", "delete-1")
 	if f.Screen != screens.DeleteProfile || f.Page().Buttons[f.focus].ID != "back" {
 		t.Fatal("unsafe default")
 	}

@@ -13,7 +13,7 @@ import (
 type Input struct {
 	Point                                 image.Point
 	Click, Accept, Back, Held, Pad, Debug bool
-	Button, DX, DY, Tab                   int // Button is one-based, zero means no press.
+	Button, DX, DY, Tab, Wheel            int // Button is one-based, zero means no press.
 }
 
 func controllerStyle(name, guid string) int {
@@ -101,11 +101,14 @@ func (d *devices) poll() Input {
 			in.Tab = -1
 		}
 	}
-	_, wheel := ebiten.Wheel()
+	horizontal, wheel := ebiten.Wheel()
+	if wheel == 0 {
+		wheel = -horizontal
+	}
 	if wheel != 0 {
-		in.Tab = 1
+		in.Wheel = 1
 		if wheel > 0 {
-			in.Tab = -1
+			in.Wheel = -1
 		}
 	}
 	var x, y float64

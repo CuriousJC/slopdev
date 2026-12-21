@@ -82,7 +82,11 @@ func render(sc *score) (pcm []byte, loopBytes int64) {
 		right[i-loopFrames] += right[i]
 	}
 	left, right = left[:loopFrames], right[:loopFrames]
+	return encodeLoop(left, right)
+}
 
+func encodeLoop(left, right []float64) ([]byte, int64) {
+	loopFrames := len(left)
 	normalize(left, right)
 
 	blendFrames := int(blendSeconds * sampleRate)

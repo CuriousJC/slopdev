@@ -76,10 +76,6 @@ func (s *State) special(p *ui.Page) {
 				p.Say(line, 960, 345+i*87, 44, 1100, i == 3)
 			}
 			p.Add("title", w("title"), 960, 847, 550, 86, true, "")
-		} else {
-			p.Say(w("demoComplete"), 960, 390, 56, 1100, false)
-			p.Say(w("first"), 960, 525, 50, 1100, true)
-			p.Add("back", w("back"), 960, 845, 510, 86, true, "")
 		}
 	}
 }

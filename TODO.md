@@ -15,9 +15,13 @@ Use the [new game checklist](docs/new-game-checklist.md) for shared practices. K
 
 ## Operations and gameplay
 
-- [ ] Build Operations with the opening sale, studio layout, balances, progress bars and working agents. Replace the three-click demo as the actual loops come online.
-- [ ] Add automated engineering, Marketing deliveries, completions and sales. Validate deterministic timing against headless examples.
-- [ ] Build Research, purchases, fog reveal and the first engineer versus marketer choice after deciding the opening costs.
+- [ ] Build Operations with the opening sale, studio layout, balances, progress bars and working agents. Replace the manual Marketing demo as the actual loops come online.
+- [x] Add the starter engineer, build progress, catalog payouts and research speed bonuses.
+- [x] Add repeatable marketer hiring, automated Marketing, agent upkeep, recovery and a balance tooltip on both tabs.
+- [ ] Validate both loops against headless examples including the first purchased marketer and delivery timing.
+- [x] Build the interactive research prototype with spending, prerequisites, fog and a developer reveal toggle.
+- [x] Integrate selected art, document each Operations node, add early vibe spending and wire artist and meat hires to production and payroll.
+- [ ] Connect machines to Operations and compare a second engineer with a second marketer.
 - [ ] Add scrollable panels, remembered focus, controller inspection and longer tooltips. Handle changing layouts and screen edges.
 - [ ] Extend notifications to purchases, unlocks and warnings. Prioritize urgent notices and test simultaneous events.
 - [ ] Add a named sound manager with separate levels, overlap limits and duplicate suppression.

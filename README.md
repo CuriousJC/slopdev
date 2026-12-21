@@ -6,17 +6,43 @@ A satirical incremental game from Ambivalent Systems. Start with a pig, a sale a
 
 ## Play the demo
 
-Run `go run .` with Go 1.26 and a graphical desktop. On first launch, choose a language. Use **Profile** at the bottom of the title screen to switch players. **Play** or **Resume** opens Operations for the selected player. Press **Sling slop** three times to earn the first token and its local achievement. That ends the demo. Research is a placeholder.
+Run `go run .` with Go 1.26 and a graphical desktop. On first launch, choose a language. Use **Profile** at the bottom of the title screen to switch players. **Play** or **Resume** opens Operations for the selected player. Press **Marketing** three times to earn the first token and its local achievement. Click the coin reveal to start the next sale, then press Marketing twice more to reach two sales and −8 tokens. Three Marketing steps earn a sale. Your Slop-Engineer builds a new game every 45 seconds before upgrades, even on the Research tab. From sale three onward, each sale pays one token per completed game.
+
+Switch between **Operations** and **Research** using the tabs at the top left. The bottom-right gear opens **Options**. Choose **Back** to resume the same tab or **Main menu** to leave gameplay.
+
+**Research** starts with Engineering Agent complete. Hover over a node or focus it with a controller to inspect its effect. New studios start at −10 slop-tokens. Keep clicking Marketing until you have a positive balance. Choose **Marketing Agent** and **Research for 1**. Return to Operations to see your first marketer working beside the engineer. Each marketer adds one third of a sale every ten seconds. You can keep clicking the same bar. Choose the marketer to buy additional agents starting at two tokens. There are no automatic sales before that first research purchase.
+
+Each game built earns one silver vibe token. Both tabs show both balances. Research **Slop-Artist Agent** with gold alone or spend gold and silver to unlock **Meat Engineer** or **Meat Marketer**. Meat Artist follows Slop-Artist Agent. Select the new tile in Operations to hire. Both artists speed up builds and automated Marketing.
+
+Hover over the gold balance on either tab to see recent sales income and scheduled upkeep. The first payment comes one minute after sale two. Keep one token per agent and two per meat employee available at each payment. If the studio runs out, click Marketing to cover the bill and automatically resume work. Prices, dependencies and bonuses are provisional.
+
+Drag the background to move around Operations or scroll sideways through Research. Drag the scrollbar at the bottom or click its track to jump. Each tab remembers its view until you leave gameplay. In Research you can also use the wheel, controller Previous and Next actions, or the arrows beside Research. With **Options → Settings → Dev tools** enabled, choose **Dev tools → Reveal tree** to inspect the entire graph. It keeps the same prices and prerequisites. Choose **Restore fog** to hide undiscovered branches.
 
 Choose **Profile → Rename** to enter up to eight uppercase letters, digits or spaces with the mouse, D-pad or left stick. **Done** requires a nonblank name. Cancel or Back discards edits. Renaming keeps the current player selected. **Delete** asks for confirmation and clears that slot and its backup. Deleting the active player leaves the same numbered slot ready for a new game.
 
 The window close button and Quit open the same confirmation during play. The title screen and window title identify the build. **Options → Settings** adjusts animation speed and reduces motion. These settings affect presentation, including the next splash, without changing input repeat or rewards.
 
-Use the mouse, arrows, D-pad or left stick to navigate. Hold a direction to repeat. Enter or Space selects and Escape goes back. Tab, Shift+Tab and the mouse wheel cycle focus.
+Use the mouse, arrows, D-pad or left stick to navigate. Hold a direction to repeat. Enter or Space selects and Escape goes back in menus and focuses the gear during gameplay. Tab and Shift+Tab cycle focus. The wheel cycles focus outside Research.
 
-On desktop, **Options → Settings → Dev tools** enables F3 for control IDs and bounds.
+On desktop, **Options → Settings → Dev tools** enables F3 for control IDs and bounds and adds **Dev tools** beside Operations and Research. Open it for **Animations**, **View art** or **Reveal tree**. Click outside the menu to dismiss it. The studio pauses during review.
+
+### Review art
+
+Open **Dev tools → View art**. Use the arrows to browse subjects. Each has three choices. **Refresh** reloads the current batch after the artist marks it delivered. Cycle the background to inspect transparent edges. Go left once from the first item to compare three matched sets of gold and silver spins. Pause or step forward to check the edges at each angle. Pick one letter for both metals. **Original gold set** shows the three resolutions of the earlier coin for reference.
+
+Choose A, B or C to mark a favorite. Choose it again to clear it. The game records preferences by batch and subject in `art-picks.json` beside `machine.json`. Selections stay local until the artwork is approved and filed. The [art guide](docs/art/README.md) covers the handoff.
+
+### Review animations
+
+Run `go run . -animations` from the repository root to open the viewer with disposable developer settings. This shortcut ignores `-save-dir`. Inside the game, opening the viewer through Options preserves your studio. Back returns to the originating control.
+
+Choose **Gold and silver** to inspect the embedded spin frames together. Choose a clip to loop it. Pause, replay or step one frame in either direction. Stepping pauses playback. Speed cycles through 1×, 2×, 0.25× and 0.5×. The size buttons cycle through 16–476 pixels on the game's 1920×1080 canvas. Switch between arcade blue, navy, white and a transparency checkerboard. Reduced motion starts the viewer paused.
+
+For a new animation, put ordered PNGs such as `001.png`, `002.png` in `.scratch/animations/<clip name>/`. Reopen the viewer to reload. Each folder plays in filename order at ten frames per second at 1×. Keep the canvas and pivot consistent. The special `gold/` folder takes the eight PNGs named in the [coin brief](docs/art/slop-token.md) and adds flip, bloom and rain previews. These local files stay out of release builds.
 
 The game uses Fredoka Bold, © 2016 The Fredoka Project Authors, under the [SIL Open Font License 1.1](assets/fonts/fredoka/OFL.txt).
+
+After the splash, the original slopdev theme [Piggy Bank Parade](internal/music/theme.go) loops across menus and gameplay.
 
 **Options** contains Settings, Controls and Credits. Drag the music and sound sliders or focus them and use left and right. The checkboxes mute each channel or toggle fullscreen.
 
@@ -39,7 +65,7 @@ The game saves each click under the OS user configuration directory in `slopdev`
 
 ## Ending preview
 
-Run `go run . -endgame-preview` and choose **Resume** to try the last customer decision and recap. Each launch uses sample totals and an isolated temporary profile. It ignores `-save-dir`. The three-click demo has its own recap and cannot reach this ending through ordinary play yet.
+Run `go run . -endgame-preview` and choose **Resume** to try the last customer decision and recap. Each launch uses sample totals and an isolated temporary profile. It ignores `-save-dir`. The Operations demo cannot reach this ending through ordinary play yet.
 
 ## Crash reports
 
@@ -47,11 +73,9 @@ Run `go run . -endgame-preview` and choose **Resume** to try the last customer d
 
 ## Development
 
-Run `go vet ./...`, `go build ./...` and `go test ./...`. On a graphical desktop, `go test -count=1 -tags review -run TestReview .` runs the splash and captures twenty views, including a deliberately triggered drawing failure, to `.scratch/screens.png` with temporary profiles. Build a local executable with `go build -o .scratch/slopdev.exe .`.
+Run `go vet ./...`, `go build ./...` and `go test ./...`. Justin reviews layout in the game. Routine checks leave the game window closed. Build a local executable with `go build -o .scratch/slopdev.exe .`.
 
-## Development
-
-[CI](.github/workflows/ci.yml) checks formatting, vet, build and tests on Windows and Linux on every push containing the workflow. Linux tests use Xvfb. The graphical review runs separately.
+[CI](.github/workflows/ci.yml) checks formatting, vet, build and tests on Windows and Linux on every push containing the workflow. Linux tests use Xvfb.
 
 See the [implementation list](TODO.md) and [new game checklist](docs/new-game-checklist.md).
 
@@ -64,7 +88,7 @@ See the [implementation list](TODO.md) and [new game checklist](docs/new-game-ch
 - [Copy bank](docs/copy-bank.md) — working language and jokes
 - [AGENTS.md](AGENTS.md) — working agreement for coding and design agents
 
-The design documents describe the intended full game. The demo covers startup and the first button only.
+The design documents describe the intended full game. The demo covers startup, manual Marketing, automated builds and research purchases.
 
 ## License
 

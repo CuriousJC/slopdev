@@ -41,13 +41,9 @@ func TestLastConsumer(t *testing.T) {
 	if f.Screen != screens.Recap || f.Player().Finale.Games != 17 || f.Player().Finale.Consumers != 0 {
 		t.Fatal("did not resume completed studio")
 	}
-	click(t, f, "title", "profiles", "2", "play", "sling", "sling", "sling", "demo-recap")
-	if f.Screen != screens.Recap || f.Player().Finale != nil {
+	click(t, f, "title", "profiles", "2", "play", "sling", "sling", "sling", "sling", "sling", "sling", "sling")
+	if f.Screen != screens.Operations || f.Player().Clicks != 7 || f.Player().Finale != nil {
 		t.Fatal("demo reached full ending")
-	}
-	click(t, f, "back")
-	if f.Screen != screens.Operations {
-		t.Fatal("demo back")
 	}
 }
 

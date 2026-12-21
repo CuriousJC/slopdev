@@ -8,12 +8,13 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+
+	"github.com/curiousjc/slopdev/internal/research"
 )
 
 const (
-	Slots = 3
-	// DemoGoal belongs only to the temporary three-click save format.
-	DemoGoal = 3
+	Slots         = 3
+	ClicksPerSale = 3
 )
 
 type Machine struct {
@@ -38,13 +39,31 @@ type Finale struct {
 }
 
 type Player struct {
-	Name            string  `json:",omitempty"`
-	Finale          *Finale `json:",omitempty"`
+	VibesSpent      int                `json:",omitempty"`
+	Agents          Agents             `json:",omitzero"`
+	BuildWork       int                `json:",omitempty"`
+	Built           int                `json:",omitempty"`
+	ExtraEarnings   int                `json:",omitempty"`
+	Research        research.Purchases `json:",omitempty"`
+	Name            string             `json:",omitempty"`
+	Finale          *Finale            `json:",omitempty"`
 	Version, Clicks int
 	Bindings        Bindings
 	Language        string
 	Awards          map[string]bool
 }
+
+// Each game after the starting title earns a vibe. Old purchases stay paid.
+func (p Player) Vibes() int { return p.Built - p.VibesSpent }
+
+func (p Player) Balance() int {
+	balance := p.Clicks/ClicksPerSale - 10 + p.ExtraEarnings
+	for _, paid := range p.Research {
+		balance -= paid
+	}
+	return balance - p.Agents.Spent
+}
+
 type Store struct{ Root string }
 
 func read(path string, dst any) error {
@@ -116,6 +135,22 @@ func loadMachine(path string) (Machine, error) {
 	return m, nil
 }
 
+func (s Store) ArtPicks() (map[string]string, error) {
+	picks := map[string]string{}
+	err := read(filepath.Join(s.Root, "art-picks.json"), &picks)
+	if errors.Is(err, os.ErrNotExist) {
+		err = nil
+	}
+	if picks == nil {
+		picks = map[string]string{}
+	}
+	return picks, err
+}
+
+func (s Store) SaveArtPicks(picks map[string]string) error {
+	return write(filepath.Join(s.Root, "art-picks.json"), picks)
+}
+
 func (s Store) SaveMachine(m Machine) error { return write(filepath.Join(s.Root, "machine.json"), m) }
 
 func (s Store) path(slot int) string {
@@ -138,8 +173,26 @@ func loadPlayer(path, lang string) (Player, bool, error) {
 		return Player{}, false, err
 	}
 	p := record.Player
-	if p.Version != 1 || p.Clicks < 0 || p.Clicks > DemoGoal {
+	if p.Version != 1 || p.Clicks < 0 {
 		return p, false, fmt.Errorf("invalid player record in %s", path)
+	}
+	if p.BuildWork < 0 || p.BuildWork >= BuildTarget || p.Built < 0 || p.VibesSpent < 0 || p.VibesSpent > p.Built || p.ExtraEarnings < 0 {
+		return p, false, fmt.Errorf("invalid production in %s", path)
+	}
+	remaining := p.Clicks/ClicksPerSale - 10 + p.ExtraEarnings
+	for id, paid := range p.Research {
+		n, ok := research.Find(id)
+		if !ok || id == "engineering" || paid < 0 || paid > remaining || (!p.Research.Ready(n) && id != "cache") {
+			return p, false, fmt.Errorf("invalid research in %s", path)
+		}
+		remaining -= paid
+	}
+	// Old studios could research Cache first or own Marketing without a hire.
+	if p.Research.Owned("marketing") && p.Agents.Marketers == 0 {
+		p.Agents.Marketers = 1
+	}
+	if !p.Agents.valid(p, remaining) {
+		return p, false, fmt.Errorf("invalid agent record in %s", path)
 	}
 	if end := p.Finale; end != nil && (end.Consumers < 0 || end.Consumers > 1 || end.Games < 1 || end.TokensEarned < 0 || end.Research < 0 || end.Research > end.Technologies) {
 		return p, false, fmt.Errorf("invalid studio ending in %s", path)
