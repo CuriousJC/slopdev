@@ -1,6 +1,34 @@
 package main
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/curiousjc/slopdev/internal/profile"
+)
+
+func TestChooseScenario(t *testing.T) {
+	if s, err := chooseScenario("", "", false); s != nil || err != nil {
+		t.Fatal("a normal launch picked a scenario")
+	}
+	for _, c := range []struct {
+		name, after string
+		ending      bool
+		want        string
+	}{{"shortage", "", false, "shortage"}, {"", "servers", false, "after-servers"}, {"", "", true, "last-customer"}} {
+		s, err := chooseScenario(c.name, c.after, c.ending)
+		if err != nil || s.ID != c.want {
+			t.Fatal(c, err)
+		}
+		if err := preparePreview(profile.Store{Root: t.TempDir()}, s); err != nil {
+			t.Fatal(c, err)
+		}
+	}
+	for _, c := range [][2]string{{"nope", ""}, {"", "nope"}, {"shortage", "servers"}} {
+		if _, err := chooseScenario(c[0], c[1], false); err == nil {
+			t.Fatal("accepted", c)
+		}
+	}
+}
 
 func TestSplash(t *testing.T) {
 	for _, delay := range []int{0, 120} {

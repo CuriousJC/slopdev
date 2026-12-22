@@ -21,9 +21,11 @@ Sketch the opening board and a crowded version before commissioning individual a
 
 **Second sale check.** Wait on the coin explanation. The follow-up line must stay hidden until the next click. Finish the next three Marketing clicks within two seconds and again at a slower pace. Check that the line fades once without blocking input or restarting. Both runs should reach 2 sales and −8 tokens. Continue through sale 11 to verify a positive balance. Switch tabs and reopen the studio through Options to check partial progress.
 
-The demo remembers the selected player across three local slots and saves every Marketing click. Compare the timing of the first purchase with the first completed game. Research saves each purchase. Test the provisional [tree](../internal/research/catalog.go) for readable prerequisites, optional branches and reasonable waits between unlocks. Name entry uses eight cells and uppercase QWERTY keys. The final slot count remains open.
+The demo remembers the selected player across three local slots and saves every Marketing click. Compare the timing of the first purchase with the first completed game. Research saves each purchase. Test the provisional [tree](../data/research.json) for readable prerequisites, optional branches and reasonable waits between unlocks. Name entry uses eight cells and uppercase QWERTY keys. The final slot count remains open.
 
 The prototype stays on the tree after a purchase. Should every purchase return automatically, or should the player be able to stay for successive purchases? Preserve the visible result for each upgrade either way. Avoid replaying economic effects when the player returns.
+
+**Simulated pacing, December 22, 2026.** `go run ./tools/playthrough` with the current catalogs at one click per second reaches The End in 10.6 minutes without hiring, 9.2 with steady hiring and 4.4 to 4.9 on the fastest routes found. The simulated player buys instantly. Without heavy hiring almost all waiting is for vibes, so three clicks a second is no faster than one. Vibes arrive one per game while gold per sale grows with every game. Decide what should set the pace in the middle of the game and what gold should still be for.
 
 ## Later decisions and dependencies
 

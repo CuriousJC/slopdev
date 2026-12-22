@@ -63,15 +63,21 @@ The game keeps one previous revision in a sibling `.bak` file. If JSON is torn a
 
 The game saves each click under the OS user configuration directory in `slopdev` (`%APPDATA%\slopdev` on Windows). For an isolated run use `go run . -save-dir .scratch/trial`. Use a fresh directory to repeat the demo without changing existing saves.
 
+## Open the game at any point
+
+Run `go run . -scenarios` to list prepared studios, then open one with `go run . -scenario shortage`. Use `go run . -after servers` for a studio that has just bought any research node. These launches use a temporary save, turn on Dev tools, shorten the splash and ignore `-save-dir`. Add your own to [scenarios.json](internal/scenario/scenarios.json).
+
 ## Ending preview
 
-Run `go run . -endgame-preview` and choose **Resume** to try the last customer decision and recap. Each launch uses sample totals and an isolated temporary profile. It ignores `-save-dir`. The Operations demo cannot reach this ending through ordinary play yet.
+Run `go run . -scenario last-customer` to try the last customer decision and recap with sample totals. The Operations demo cannot reach this ending through ordinary play yet.
 
 ## Crash reports
 
 **Show report** opens the folder containing the diagnostic JSON file. Quit and restart after a crash. Reports stay on this device under `crashes/` in the save directory. The game keeps the latest ten. Review the error and stack before sharing a report.
 
 ## Development
+
+[Workers](data/workers.json) and [research](data/research.json) are JSON. `go run ./tools/catalog` prints them and lists what is not implemented. `go run ./tools/playthrough` simulates complete games, including the fastest route it can find, and shows what the player waits for.
 
 Run `go vet ./...`, `go build ./...` and `go test ./...`. Justin reviews layout in the game. Routine checks leave the game window closed. Build a local executable with `go build -o .scratch/slopdev.exe .`.
 

@@ -12,6 +12,7 @@ import (
 	"github.com/curiousjc/slopdev/internal/game"
 	"github.com/curiousjc/slopdev/internal/profile"
 	"github.com/curiousjc/slopdev/internal/research"
+	"github.com/curiousjc/slopdev/internal/scenario"
 	"github.com/curiousjc/slopdev/internal/screens"
 	"github.com/curiousjc/slopdev/internal/ui"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -148,7 +149,11 @@ func (r *review) Draw(dst *ebiten.Image) {
 				}
 				continue
 			case "preview":
-				r.frame.Player().Finale = previewFinale()
+				ending, err := scenario.Find("last-customer")
+				if err != nil {
+					panic(err)
+				}
+				r.frame.Player().Finale = ending.Finale
 				continue
 			case "fault":
 				// Simulate a missing renderer. Recover and draw with the fallback on the next frame.

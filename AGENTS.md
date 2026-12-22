@@ -1,18 +1,48 @@
 # Working on slopdev
 
-Start with MECHANICS.md and the relevant section of ARCHITECTURE.md. Read docs/design-queue.md for unresolved topics and tests. Use docs/art/README.md for the current visual references and docs/copy-bank.md for draft language. This is a design-stage project.
+slopdev is a playable prototype whose design is still moving. Go and Ebitengine, no other runtime dependencies.
 
-## Working agreement
+## Where things are
 
-- Justin evaluates visual layout in the game. Make a best judgment from the design, code and shared geometry. Use windowless tests and builds. Do not launch the game, a preview window or the screenshot runner unless Justin explicitly requests it. For visual changes, briefly describe where to look and what changed.
+| Question | Look in |
+|---|---|
+| What should the game do? | MECHANICS.md |
+| What is in it, and at what price? | `data/*.json`, or `go run ./tools/catalog` |
+| What is not implemented yet? | `go run ./tools/catalog -pending` |
+| How long does it take to play? | `go run ./tools/playthrough` |
+| How do I get to a point in the game? | `go run . -scenarios` |
+| How is it built? | ARCHITECTURE.md |
+| What is undecided? | docs/design-queue.md |
+| What does Justin want implemented next? | TODO.md |
+| What does it say? | `data/lang/en/ui.json`, with drafts in docs/copy-bank.md |
+| What should it look like? | docs/art/README.md |
 
-- Ask one focused question at a time. If Justin takes a tangent, follow it and keep the skipped decision in the queue. Offer a recommendation and explain a concrete gameplay consequence. Challenge assumptions with examples.
-- Record an explicit decision in its owning document. Update dependent examples and retire contradictory statements in the same change. Keep proposals, illustrative numbers, and observed results distinct. Leave gaps open. Record the reason when it affects future design.
-- At a checkpoint, inspect the current branch and working changes, reconcile the affected sections and queue, and summarize what changed. Follow the owner's instructions for commits and publishing. Keep current truth in the documents and history in Git.
-- MECHANICS.md owns gameplay. ARCHITECTURE.md owns engineering constraints. Design questions belong in the queue. Reserve TODO.md for implementation work Justin explicitly requests. Once catalogs exist, they own individual records and tuning values. English locale files own shipped copy.
-- DUELLO is a reference implementation. Keep this repository self-contained. Adapt project procedures locally as they become relevant. Reuse the external artist and localizer workflows with slopdev-specific inputs.
-- A design discussion authorizes design work. Begin implementation when requested. Preserve unrelated local changes.
+Code and catalogs win over documents. When they disagree, say so and fix the document. Point at the file that answers a question instead of copying counts or prices out of it.
 
-## Git and GitHub
+## Skills
 
-Read the shared [github-workflow skill](.claude/skills/github-workflow/SKILL.md) before running any `git` or `gh` command. Announce branch switches. Use a fresh `up-N` branch for each squash PR. Leave changes unstaged for review until asked to commit or publish.
+Load the matching skill before starting.
+
+| Skill | Before |
+|---|---|
+| github-workflow | any `git` or `gh` command |
+| catalog | adding, pricing or tuning workers, research or effects |
+| playthrough | judging pacing, using or adding a scenario |
+| operations-node | changing a tile on the Operations board |
+| screens | changing screens, input, focus or layout |
+| bug-hunter | reproducing a bug, changing saves or diagnostics |
+| localize | changing any word a player reads |
+| art-handoff | requesting, reviewing or filing art |
+
+## Working with Justin
+
+- Justin judges layout, motion and sound in the game. Do not launch the game, a preview or the screenshot runner unless asked. After a visual change, give the scenario command to run and say what to look at.
+- Ask one focused design question at a time, with a recommendation and its gameplay consequence. Follow tangents and keep the skipped question in the queue.
+- Record a decision in the document that owns it and remove what it contradicts in the same change. Keep decisions, proposals and measured results distinct.
+- Discussing design authorizes design work. Start implementation when asked. Add to TODO.md only what Justin asks for.
+- Leave changes unstaged. Commit, push and publish only when asked for that step.
+- DUELLO (ascend-duel) is a reference. Copy and adapt what is useful, and keep this repository self-contained.
+
+## Checks
+
+Run `gofmt -l .`, `go vet ./...`, `go vet -tags manualvisual .` and `go test ./...`. None of them opens the game.

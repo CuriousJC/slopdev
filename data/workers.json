@@ -1,0 +1,9 @@
+[
+  {"id": "builder", "kind": "pig", "research": "engineering", "art": "builder", "seconds": 45, "included": 1, "upkeep": 1, "pending": "Hiring a second Engineering Agent."},
+  {"id": "marketing", "kind": "pig", "research": "marketing", "art": "marketing-agent", "seconds": 10, "included": 1, "priceStep": 2, "upkeep": 1},
+  {"id": "artist", "kind": "pig", "research": "artist", "art": "artist", "priceStep": 2, "upkeep": 1, "build": 10, "marketing": 10, "place": {"near": "support", "x": 0, "y": 0}},
+  {"id": "engineer", "kind": "human", "research": "engineer", "art": "engineer", "priceStep": 4, "upkeep": 2, "build": 25, "place": {"near": "builder", "x": 280, "y": 0}},
+  {"id": "designer", "kind": "human", "research": "designer", "art": "designer", "priceStep": 4, "upkeep": 2, "build": 15, "marketing": 15, "place": {"near": "support", "x": 320, "y": 0}},
+  {"id": "marketer", "kind": "human", "research": "marketer", "art": "marketer", "priceStep": 4, "upkeep": 2, "marketing": 25, "place": {"near": "marketing", "x": 280, "y": 0}},
+  {"id": "machine", "kind": "robot", "research": "machine", "art": "machine", "place": {"near": "manual", "x": 0, "y": 340}, "pending": "Production, hiring and payroll for the physical robot."}
+]

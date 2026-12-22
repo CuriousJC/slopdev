@@ -191,6 +191,18 @@ func (f *Frame) OpenAnimations() {
 	f.push(screens.Animations)
 }
 
+// OpenStudio goes straight to a gameplay tab. A studio at its ending opens
+// there instead, as it does from the title.
+func (f *Frame) OpenStudio(tab screens.Screen) error {
+	if err := f.act("play"); err != nil {
+		return err
+	}
+	if f.InStudio && tab == screens.Research {
+		return f.act("research")
+	}
+	return nil
+}
+
 func (f *Frame) act(id string) error {
 	if f.Screen == screens.Art && id != "back" {
 		return f.artAction(id)
@@ -234,7 +246,7 @@ func (f *Frame) act(id string) error {
 		if err := f.store.DeletePlayer(slot); err != nil {
 			return err
 		}
-		f.Players[slot-1] = profile.Player{Version: 1, Language: f.Machine.Language, Bindings: profile.Defaults(), Awards: map[string]bool{}}
+		f.Players[slot-1] = profile.Fresh(f.Machine.Language)
 		f.Created[slot-1] = false
 		f.back()
 		f.focusID(fmt.Sprint(slot))
@@ -398,10 +410,6 @@ func (f *Frame) act(id string) error {
 			f.focusID("tech." + f.Tree.Selected)
 			return f.savePlayer()
 		}
-	case "role.marketing", "role.artist", "role.engineer", "role.marketer", "role.designer":
-		f.HireRole = strings.TrimPrefix(id, "role.")
-		f.opening.SettleSale()
-		f.push(screens.Hire)
 	case "hire-worker":
 		if f.Screen == screens.Hire && f.Player().Hire(f.HireRole) {
 			if err := f.savePlayer(); err != nil {
@@ -434,6 +442,14 @@ func (f *Frame) act(id string) error {
 				f.focusID("tree-buy")
 			}
 			return nil
+		}
+		if role, ok := strings.CutPrefix(id, "role."); ok {
+			if _, hireable := profile.JobFor(role); hireable {
+				f.HireRole = role
+				f.opening.SettleSale()
+				f.push(screens.Hire)
+				return nil
+			}
 		}
 		if slices.Contains(screens.BindingIDs[:], id) {
 			f.Capture = id

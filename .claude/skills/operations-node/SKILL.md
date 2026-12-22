@@ -1,23 +1,26 @@
 ---
 name: operations-node
-description: Add or audit a slopdev Operations wall node across research, production, art, controls and save data.
+description: Change or check a tile on the slopdev Operations board, including its art, controls, wires, progress, bonus and payroll display. Covers manual Marketing, the agents, the meat employees and the Slop-Machine.
 ---
 
-Read MECHANICS.md and the relevant sections of ARCHITECTURE.md. Check docs/design-queue.md for open decisions. Use the matching ops-* skill for existing nodes.
+# Operations tiles
 
-1. Identify the stable control, research key and English and Spanish names. Keep Agent in every software worker name. Check internal/research/catalog.go for both prices, prerequisites and ordering. Verify existing saves can still load.
-2. Confirm the selected PNG in assets/operations/README.md and its runtime mapping. Follow the art-handoff workflow for missing art. Keep the label readable with the fallback.
-3. Trace what changes on research, hire and each tick. Use internal/profile/workers.go for rates and costs, internal/profile/agents.go for payroll and internal/profile/production.go for game and sale rewards. Keep one source for each number. Distinguish an empty unlocked tile from a paid unit.
-4. Update internal/ui, internal/screens and internal/game together. Check the wire endpoints, progress, bonus, tooltip, research popup, price, bill and shortage state. Route unavailable actions to safe feedback. Preserve keyboard and controller access under panning.
-5. Add windowless tests for unlock, insufficient funds, activation, restart, reload and failed save as applicable. Run go test ./... without opening or rendering the game. Leave visual evaluation to Justin. Update the node skill and owning docs with any changed behavior.
+Read Operations and Purchases in MECHANICS.md. Use the catalog skill for prices, bonuses, positions and new workers. This skill covers how a tile behaves.
 
-## Node skills
+| Control | Worker | Art | Check |
+|---|---|---|---|
+| `sling` | none, the player | `marketing.png` | Works from the start and during a shortage. Three clicks make a sale. Bonuses never multiply clicks. |
+| `builder` | `builder` | `builder.png` | Hired from the start. Finished games carry extra work over, earn one vibe and raise later payouts. |
+| `role.marketing` | `marketing` | `marketing-agent.png` | Research includes one. Shares the manual bar. No automation before purchase. |
+| `role.artist` | `artist` | `artist.png` | Wires to both lines, one bill. |
+| `role.engineer` | `engineer` | `engineer.png` | Directly right of the Engineering Agent. Builds only. |
+| `role.marketer` | `marketer` | `marketer.png` | Directly right of the Marketing Agent. Automated Marketing only. |
+| `role.designer` | `designer` | `designer.png` | Right of the artist, wires to both lines, one wage. |
+| `role.machine` | `machine` | `machine.png` | Pending. Selecting it shows the notice and changes nothing. |
 
-- [manual Marketing](../ops-marketing/SKILL.md)
-- [Engineering Agent](../ops-engineering-agent/SKILL.md)
-- [Marketing Agent](../ops-marketing-agent/SKILL.md)
-- [Slop-Artist Agent](../ops-artist-agent/SKILL.md)
-- [Meat Engineer](../ops-meat-engineer/SKILL.md)
-- [Meat Marketer](../ops-meat-marketer/SKILL.md)
-- [Meat Artist](../ops-meat-artist/SKILL.md)
-- [Slop Machine](../ops-machine/SKILL.md)
+Art lives in `assets/operations`. Sources are in its README. Software worker names include Agent.
+
+- Geometry, wires and labels are in `internal/ui/engineer.go`, tooltips in `internal/ui/discovery.go`, the hire dialog in `internal/screens/screens.go` and actions in `internal/game/frame.go`.
+- Rates and prices are in `internal/profile/workers.go`, payroll in `agents.go` and payouts in `production.go`.
+- Test unlock, too little money, hiring, a shortage, reload and a failed save as they apply. Keep every tile reachable by controller at the edges of the board.
+- To show Justin a change, name the scenario to open. `full-team` has every hireable role.

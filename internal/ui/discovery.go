@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/curiousjc/slopdev/data"
 	"github.com/curiousjc/slopdev/internal/profile"
 	"github.com/curiousjc/slopdev/internal/research"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -52,13 +53,17 @@ func JobEffect(id string, w func(string) string) string {
 	if id == "marketing" {
 		return fmt.Sprintf(w("beat"), profile.MarketingBeat/60)
 	}
-	if job.Build == 0 {
-		return fmt.Sprintf(w("marketBonus"), job.Marketing)
+	return bonus(job.Build, job.Marketing, w)
+}
+
+func bonus(build, marketing int, w func(string) string) string {
+	if build == 0 {
+		return fmt.Sprintf(w("marketBonus"), marketing)
 	}
-	if job.Marketing == 0 {
-		return fmt.Sprintf(w("buildBonus"), job.Build)
+	if marketing == 0 {
+		return fmt.Sprintf(w("buildBonus"), build)
 	}
-	return fmt.Sprintf(w("hybridBonus"), job.Build, job.Marketing)
+	return fmt.Sprintf(w("hybridBonus"), build, marketing)
 }
 
 // Both previews and receipts describe the same applied rules.
@@ -67,16 +72,16 @@ func effect(n research.Node, owned research.Purchases, w func(string) string) st
 		return w("builderTip")
 	}
 	if n.ID == "marketing" {
-		return fmt.Sprintf(w("hireTip"), profile.MarketingBeat/60, profile.AgentCost)
+		return fmt.Sprintf(w("hireTip"), profile.MarketingBeat/60, profile.Marketer.Upkeep)
 	}
-	if _, ok := profile.JobFor(n.ID); ok {
-		return fmt.Sprintf(w("hireRole"), w("role."+n.ID), JobEffect(n.ID, w))
+	if role, ok := research.Unlocks(n.ID); ok {
+		if role.Pending != "" {
+			return fmt.Sprintf(w("addsRole"), w("role."+role.ID))
+		}
+		return fmt.Sprintf(w("hireRole"), w("role."+role.ID), JobEffect(role.ID, w))
 	}
-	if slices.Contains(research.Roles, n.ID) {
-		return fmt.Sprintf(w("addsRole"), w("role."+n.ID))
-	}
-	if speed := research.BuildBonus[n.ID]; speed > 0 {
-		return fmt.Sprintf(w("buildBonus"), speed)
+	if len(n.Effects) > 0 {
+		return bonus(n.Bonus(data.Build), n.Bonus(data.Marketing), w)
 	}
 	if n.ID == "end" {
 		return w("endEffect")
@@ -190,9 +195,13 @@ func (r Renderer) GameplayTip(dst *ebiten.Image, b Button, p profile.Player, tre
 			}
 			lines = append(lines, fmt.Sprintf(w("treeRequires"), strings.Join(missing, " + ")))
 		}
+		// Developers see what a revealed node is still missing.
+		if tree.Reveal && n.Pending != "" {
+			lines = append(lines, w("unfinished")+": "+n.Pending)
+		}
 	case b.ID == "balance":
 		a := p.Agents
-		lines = []string{w("balanceTip"), fmt.Sprintf(w("gross"), a.Gross()), fmt.Sprintf(w("engineerCost"), profile.AgentCost)}
+		lines = []string{w("balanceTip"), fmt.Sprintf(w("gross"), a.Gross()), fmt.Sprintf(w("engineerCost"), a.Count("builder")*profile.Builder.Upkeep)}
 		for _, id := range research.Roles {
 			if count := a.Count(id); count > 0 {
 				job, _ := profile.JobFor(id)
@@ -213,7 +222,7 @@ func (r Renderer) GameplayTip(dst *ebiten.Image, b Button, p profile.Player, tre
 		if job, ok := profile.JobFor(id); ok {
 			lines = []string{b.Label, JobEffect(id, w), fmt.Sprintf(w("agentPrice"), p.Agents.HirePrice(id), job.Upkeep)}
 			if id == "marketing" {
-				lines = append(lines, fmt.Sprintf(w("marketSpeed"), p.Agents.MarketingRate()))
+				lines = append(lines, fmt.Sprintf(w("marketSpeed"), p.MarketingRate()))
 			}
 		}
 	case b.ID == "builder":

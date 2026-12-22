@@ -10,7 +10,7 @@ import (
 // Keep the same rules usable on a machine without a display or audio device.
 // Check indirect imports too, including the catalogs pulled in by tests.
 func TestEconomyDependencies(t *testing.T) {
-	out, err := exec.Command("go", "list", "-deps", "-test", ".", "../research", "../achieve", "../../data").CombinedOutput()
+	out, err := exec.Command("go", "list", "-deps", "-test", ".", "../research", "../achieve", "../sim", "../scenario", "../../data", "../../tools/playthrough", "../../tools/catalog").CombinedOutput()
 	if err != nil {
 		t.Fatalf("go list: %v\n%s", err, out)
 	}
@@ -57,7 +57,7 @@ func TestOpeningSurvivesReload(t *testing.T) {
 				if tick%30 == 0 {
 					p.Marketing()
 				}
-			case p.Agents.Marketers == 1 && p.Balance() >= p.Agents.HirePrice("marketing"):
+			case p.Agents.Count("marketing") == 1 && p.Balance() >= p.Agents.HirePrice("marketing"):
 				if !p.Hire("marketing") {
 					t.Fatal("hire refused")
 				}
@@ -78,7 +78,7 @@ func TestOpeningSurvivesReload(t *testing.T) {
 			t.Fatalf("first divergence at tick %d, continuous balance %d, resumed %d", tick, plain.Balance(), resumed.Balance())
 		}
 	}
-	if !midBeat || !missed || !recovered || plain.Agents.Marketers != 2 || plain.Built < 2 {
-		t.Fatalf("opening did not finish: mid-beat %t, shortage %t, recovery %t, marketers %d, builds %d", midBeat, missed, recovered, plain.Agents.Marketers, plain.Built)
+	if !midBeat || !missed || !recovered || plain.Agents.Count("marketing") != 2 || plain.Built < 2 {
+		t.Fatalf("opening did not finish: mid-beat %t, shortage %t, recovery %t, marketers %d, builds %d", midBeat, missed, recovered, plain.Agents.Count("marketing"), plain.Built)
 	}
 }

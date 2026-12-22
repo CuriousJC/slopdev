@@ -39,7 +39,7 @@ func TestArtistSupport(t *testing.T) {
 		t.Fatal("hybrid production")
 	}
 	p.Advance()
-	if p.Clicks != 61 || p.Agents.Fraction != 60 || !p.Hire("artist") || p.Agents.Spent != 6 || p.BuildRate() != 120 || p.Agents.MarketingRate() != 120 || p.Hire("artist") {
+	if p.Clicks != 61 || p.Agents.Fraction != 60 || !p.Hire("artist") || p.Agents.Spent != 6 || p.BuildRate() != 120 || p.MarketingRate() != 120 || p.Hire("artist") {
 		t.Fatal("fractional progress, stacking or affordability")
 	}
 }
@@ -82,7 +82,7 @@ func TestGraceAndRecovery(t *testing.T) {
 
 func TestFirstAgentMinute(t *testing.T) {
 	p := Player{Clicks: 33}
-	if !p.BuyResearch("marketing") || p.Balance() != 0 || p.Agents.Marketers != 1 {
+	if !p.BuyResearch("marketing") || p.Balance() != 0 || p.Agents.Count("marketing") != 1 {
 		t.Fatal("first hire")
 	}
 	for range Minute {

@@ -55,12 +55,13 @@ Review the branch, status and diff. Stage only the requested paths. Check the st
 with `git diff --cached --check` and review `git diff --cached --stat`. Verify changed links,
 art references and skill entry points. Keep scratch files and private assets out of commits.
 
-During design work there is no Go application. Once a Go module exists, test the affected
-packages while working. Before committing code, run the full checks and report failures.
+Test the affected packages while working. Before committing code, run the full checks and
+report failures.
 
 ```powershell
 gofmt -l .
 go vet ./...
+go vet -tags manualvisual .
 go build ./...
 go test ./...
 ```

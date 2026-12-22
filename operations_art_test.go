@@ -7,7 +7,20 @@ import (
 	"image/png"
 	"math"
 	"testing"
+
+	"github.com/curiousjc/slopdev/data"
 )
+
+func TestWorkerArt(t *testing.T) {
+	for _, w := range data.Workers {
+		if w.Art == "" {
+			continue
+		}
+		if _, err := files.ReadFile("assets/operations/" + w.Art + ".png"); err != nil {
+			t.Errorf("%s: %v", w.ID, err)
+		}
+	}
+}
 
 func TestMatchedTokens(t *testing.T) {
 	decode := func(path string, size int) image.Image {
