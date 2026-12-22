@@ -1,5 +1,6 @@
-# Match gofmt on Windows checkouts.
+# Match gofmt on Windows checkouts. Tests read the JSON catalogs byte for byte.
 *.go text eol=lf
+*.json text eol=lf
 *.png binary
 *.mid binary
 *.ttf binary

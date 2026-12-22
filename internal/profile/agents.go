@@ -2,32 +2,34 @@ package profile
 
 import "github.com/curiousjc/slopdev/internal/research"
 
-const (
-	Minute        = 60 * 60
-	MarketingBeat = 10 * 60
-	AgentCost     = 1
+const Minute = 60 * 60
+
+var (
+	Builder  = mustWorker("builder")
+	Marketer = mustWorker("marketing")
+
+	// MarketingBeat is ticks per automated click before bonuses.
+	MarketingBeat = Marketer.Seconds * 60
 )
 
 // Keep the income window independent of the bill clock, even during shortages.
-// Value fields also let Frame roll a failed purchase back with the player.
+// Hired is keyed by worker ID and replaced on every hire, so Frame can roll a
+// failed purchase back with the player.
 type Agents struct {
-	Marketers, Spent, Progress, BillTicks              int
-	Artists, MeatEngineers, MeatMarketers, MeatArtists int
-	Fraction                                           int // hundredths of a marketing tick, including support bonuses
-	Clock                                              int
-	Income                                             [60]int
+	Hired                      map[string]int `json:",omitempty"`
+	Spent, Progress, BillTicks int
+	Fraction                   int // hundredths of a marketing tick, including support bonuses
+	Clock                      int
+	Income                     [60]int
 }
 
 func (a Agents) valid(p Player, remaining int) bool {
-	for id, job := range jobs {
-		n := a.Count(id)
-		if n < 0 || n > 0 && !p.Research.Owned(id) {
+	for id, n := range a.Hired {
+		job, ok := JobFor(id)
+		if !ok || n < 0 || n > 0 && !p.Research.Unlocked(id) {
 			return false
 		}
-		if id == "marketing" {
-			n-- // first unit included in research
-		}
-		if n > a.Spent/job.PriceStep {
+		if n-job.Included > a.Spent/job.PriceStep {
 			return false
 		}
 	}
@@ -55,7 +57,7 @@ func (a Agents) Gross() int {
 func (a Agents) Paused() bool     { return a.BillTicks == Minute }
 func (a Agents) SecondsLeft() int { return (Minute - a.BillTicks + 59) / 60 }
 
-// The opening technology includes a working agent in the purchase price.
+// Some research includes working units in the purchase price.
 func (p *Player) BuyResearch(id string) bool {
 	next, ok := p.Research.Buy(id, p.Balance(), p.Vibes())
 	if !ok {
@@ -64,10 +66,16 @@ func (p *Player) BuyResearch(id string) bool {
 	n, _ := research.Find(id)
 	p.VibesSpent += n.Vibes
 	p.Research = next
-	if id == "marketing" {
-		p.Agents.Marketers = 1
-	}
+	p.supplyIncluded()
 	return true
+}
+
+func (p *Player) supplyIncluded() {
+	for _, id := range research.Roles {
+		if w, ok := JobFor(id); ok && p.Research.Unlocked(id) && p.Agents.Count(id) < w.Included {
+			p.Agents.hire(id, w.Included-p.Agents.Count(id))
+		}
+	}
 }
 
 func (p *Player) payDue() bool {
@@ -82,7 +90,17 @@ func (p *Player) payDue() bool {
 
 // Advance one playable tick. Finish funded work before collecting the next
 // minute's bill. A missed deadline freezes the team without accumulating debt.
-func (p *Player) Advance() (checkpoint bool, payout int) {
+func (p *Player) Advance() (checkpoint bool, payout int) { return p.AdvanceAt(p.Rates()) }
+
+// Rates only change on a purchase. The simulator keeps them between purchases
+// so it can run the same tick many times faster.
+type Rates struct{ Build, Marketing int }
+
+func (p *Player) Rates() Rates {
+	return Rates{p.BuildRate(), p.Agents.Count("marketing") * p.MarketingRate()}
+}
+
+func (p *Player) AdvanceAt(r Rates) (checkpoint bool, payout int) {
 	a := &p.Agents
 	a.Clock = (a.Clock + 1) % Minute
 	if a.Clock%60 == 0 {
@@ -91,11 +109,11 @@ func (p *Player) Advance() (checkpoint bool, payout int) {
 	if a.Paused() {
 		return p.payDue(), 0
 	}
-	checkpoint = p.Work()
+	checkpoint = p.Work(r.Build)
 	if p.Clicks < 2*ClicksPerSale {
 		return checkpoint, 0
 	}
-	a.Fraction += a.Marketers * a.MarketingRate()
+	a.Fraction += r.Marketing
 	a.Progress += a.Fraction / 100
 	a.Fraction %= 100
 	for a.Progress >= MarketingBeat {

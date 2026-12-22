@@ -11,10 +11,12 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/curiousjc/slopdev/data"
 	"github.com/curiousjc/slopdev/internal/crashlog"
 	"github.com/curiousjc/slopdev/internal/game"
 	"github.com/curiousjc/slopdev/internal/music"
 	"github.com/curiousjc/slopdev/internal/profile"
+	"github.com/curiousjc/slopdev/internal/scenario"
 	"github.com/curiousjc/slopdev/internal/screens"
 	"github.com/curiousjc/slopdev/internal/ui"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -79,7 +81,14 @@ func (a *app) load() {
 	for _, id := range []string{"rainbow", "vitae"} {
 		a.renderer.Icons[id] = picture("assets/orb-" + id + ".png")
 	}
-	for _, id := range []string{"slop-token", "vibe-token", "marketing", "builder", "marketing-agent", "guide", "options", "artist", "engineer", "designer", "marketer", "machine"} {
+	art := []string{"slop-token", "vibe-token", "marketing", "guide", "options"}
+	for _, w := range data.Workers {
+		// A worker without art gets the plain badge for its kind.
+		if w.Art != "" {
+			art = append(art, w.Art)
+		}
+	}
+	for _, id := range art {
 		a.renderer.Icons[id] = picture("assets/operations/" + id + ".png")
 	}
 	a.renderer.Spins = map[string][6]*ebiten.Image{}
@@ -234,7 +243,7 @@ func (a *app) initialize() {
 	a.start()
 }
 
-func run(root string, animations bool) (err error) {
+func run(root string, animations bool, start *scenario.Scenario) (err error) {
 	a := &app{root: root}
 	defer func() {
 		if v := recover(); v != nil {
@@ -252,6 +261,12 @@ func run(root string, animations bool) (err error) {
 	a.initialize()
 	if animations && a.failure == nil {
 		a.frame.OpenAnimations()
+	}
+	if start != nil && a.failure == nil {
+		if err := a.frame.OpenStudio(screens.Screen(start.Screen)); err != nil {
+			return err
+		}
+		a.boot.tick = holdEnd() // fade as soon as loading finishes
 	}
 	return ebiten.RunGame(a)
 }
@@ -277,19 +292,70 @@ func fitWindow(w, h int) (int, int) {
 	return width / 4, height / 4
 }
 
-func previewFinale() *profile.Finale {
-	return &profile.Finale{Consumers: 1, Games: 4127, TokensEarned: 8371102, Research: 114, Technologies: 117}
+// chooseScenario reads the three flags that open a prepared studio.
+func chooseScenario(name, after string, ending bool) (*scenario.Scenario, error) {
+	if ending {
+		if name != "" {
+			return nil, errors.New("choose one scenario")
+		}
+		name = "last-customer"
+	}
+	if name != "" && after != "" {
+		return nil, errors.New("choose -scenario or -after")
+	}
+	var s scenario.Scenario
+	var err error
+	switch {
+	case name != "":
+		s, err = scenario.Find(name)
+	case after != "":
+		s, err = scenario.After(after)
+	default:
+		return nil, nil
+	}
+	return &s, err
+}
+
+// Previews never touch the player's saves. They get developer tools and a
+// disposable folder.
+func preparePreview(store profile.Store, s *scenario.Scenario) error {
+	m, err := store.Machine()
+	if err != nil {
+		return err
+	}
+	m.Language, m.DevTools = "en", true
+	if err := store.SaveMachine(m); err != nil || s == nil {
+		return err
+	}
+	p, err := s.Player()
+	if err != nil {
+		return err
+	}
+	return store.SavePlayer(1, p)
 }
 
 func main() {
 	root := flag.String("save-dir", "", "override local save folder for testing")
-	preview := flag.Bool("endgame-preview", false, "open a disposable studio with one remaining consumer")
+	name := flag.String("scenario", "", "open a prepared studio by name in a disposable save")
+	after := flag.String("after", "", "open a studio that just bought this research, in a disposable save")
+	list := flag.Bool("scenarios", false, "list the scenarios and exit")
+	ending := flag.Bool("endgame-preview", false, "same as -scenario last-customer")
 	animations := flag.Bool("animations", false, "open the animation viewer with temporary developer settings")
 	flag.Parse()
-	if *animations && *preview {
+	if *list {
+		for _, s := range scenario.All {
+			fmt.Printf("%-15s %s\n", s.ID, s.Note)
+		}
+		return
+	}
+	start, err := chooseScenario(*name, *after, *ending)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if *animations && start != nil {
 		log.Fatal("choose one preview mode")
 	}
-	if *preview || *animations {
+	if *animations || start != nil {
 		dir, err := os.MkdirTemp("", "slopdev-preview-*")
 		if err != nil {
 			log.Fatal(err)
@@ -301,26 +367,12 @@ func main() {
 			}
 		}()
 		*root = dir
-		store := profile.Store{Root: dir}
-		if *animations {
-			m, err := store.Machine()
-			if err != nil {
-				log.Fatal(err)
-			}
-			m.Language, m.DevTools = "en", true
-			if err := store.SaveMachine(m); err != nil {
-				log.Fatal(err)
-			}
-		} else {
-			p, _, err := store.Player(1, "en")
-			if err != nil {
-				log.Fatal(err)
-			}
-			p.Finale = previewFinale()
-			if err = store.SavePlayer(1, p); err != nil {
-				log.Fatal(err)
-			}
+		if err := preparePreview(profile.Store{Root: dir}, start); err != nil {
+			log.Fatal(err)
 		}
+	}
+	if start != nil {
+		fmt.Printf("%s: %s\n", start.ID, start.Note)
 	}
 	if *root == "" {
 		dir, err := os.UserConfigDir()
@@ -329,7 +381,7 @@ func main() {
 		}
 		*root = filepath.Join(dir, "slopdev")
 	}
-	if err := run(*root, *animations); err != nil {
+	if err := run(*root, *animations, start); err != nil {
 		log.Fatal(err)
 	}
 }

@@ -43,11 +43,20 @@ func (v *TreeView) Show(b Button, owned research.Purchases) bool {
 	return true
 }
 
-func compact(n research.Node) bool { return n.Column >= 2 && n.Column <= 4 }
+// Columns with a fourth row sit closer together.
+var crowded = func() map[int]bool {
+	m := map[int]bool{}
+	for _, n := range research.Tree {
+		if n.Row == 3 {
+			m[n.Column] = true
+		}
+	}
+	return m
+}()
 
 func (v TreeView) center(n research.Node) (int, int) {
 	x := 255 + ColumnWidth*n.Column - v.Offset
-	if compact(n) {
+	if crowded[n.Column] {
 		return x, 323 + 184*n.Row
 	}
 	return x, 340 + 240*n.Row
@@ -129,13 +138,8 @@ func (r Renderer) DrawTree(dst *ebiten.Image, p Page, v TreeView, owned research
 		x, y := v.center(n)
 		done, ready := owned.Owned(n.ID), owned.Ready(n)
 		hidden := !done && !ready && !v.Reveal
-		id := n.ID
-		switch id {
-		case "engineering":
-			id = "builder"
-		case "marketing":
-			id = "marketing-agent"
-		}
+		role, _ := research.Unlocks(n.ID)
+		id := role.Art
 		if !hidden && r.Icons[id] != nil {
 			if i == focus {
 				vector.FillCircle(dst, float32(x), float32(y), 80, white, true)

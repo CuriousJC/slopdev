@@ -125,7 +125,7 @@ Software agents are pigs. Physical robots are slop-machines. Meat employees beco
 
 **Balance inspection.** Hovering over the token counter on either tab shows sales income and the upkeep of each owned agent type per minute. Show the net after scheduled upkeep and the next payment or recovery amount.
 
-**Prototype for tuning.** Additional marketers cost 2, 4, 6 and so on. Combine their work with manual clicks. Each agent costs one token per minute and each meat employee costs two. The [worker catalog](internal/profile/workers.go) sets hire prices and additive support bonuses. Support affects builds and automated Marketing only. Compare gross sale proceeds over the last minute of play with the scheduled cost of the current team. A one-time purchase is excluded from that rate.
+**Prototype for tuning.** Each additional hire of a type costs one more price step than the last. Combine marketers' work with manual clicks. The [worker catalog](data/workers.json) sets prices, upkeep and additive support bonuses. Support affects builds and automated Marketing only. Compare gross sale proceeds over the last minute of play with the scheduled cost of the current team. A one-time purchase is excluded from that rate.
 
 The first shared bill falls 60 seconds after sale two. A new hire joins the next bill even if hired just before it. When the balance cannot cover the full team, preserve progress, suspend both jobs and stop accumulating charges. Manual sales can pay the bill and restart everyone for a full minute. Until Word of Mouth exists, recovery requires manual Marketing. Builds finish before automated sales, then upkeep is due, then player input runs. These are test rules.
 
@@ -133,9 +133,9 @@ The first shared bill falls 60 seconds after sale two. A new hire joins the next
 
 ## 7. Research and discovery
 
-**Interactive prototype.** The [catalog](internal/research/catalog.go) sets the provisional prices, prerequisites and layout. Hover or focus a medallion to see a tooltip with its effect and requirements. Select an affordable technology to expose the purchase button on its caption. Keep the bottom scrollbar. A successful purchase bursts into pig coins, followed by a popup describing the new role, speed increase or research progress. Reduced motion skips the burst.
+**Interactive prototype.** The [catalog](data/research.json) sets the provisional prices, prerequisites, effects and layout. Hover or focus a medallion to see a tooltip with its effect and requirements. Select an affordable technology to expose the purchase button on its caption. Keep the bottom scrollbar. A successful purchase bursts into pig coins, followed by a popup describing the new role, speed increase or research progress. Reduced motion skips the burst.
 
-The [prototype effects](internal/research/effects.go) activate the first marketer, add other unlocked worker types to Operations at zero owned and apply engineering speed bonuses as additive percentages of base speed. Some purchases advance research only. Hiring is active for the Marketing Agent, Slop-Artist Agent and three meat roles. Additional Engineering Agents, machines, offline earnings, population changes and the final conversion remain outside this pass. Developer reveal shows hidden nodes without changing the purchase rules.
+Research activates the first marketer, adds other unlocked worker types to Operations at zero owned and applies speed bonuses as additive percentages of base speed. Some purchases advance research only. Every worker and node without an effect carries a note in the catalog. Run `go run ./tools/catalog -pending` for the list. Developer reveal shows hidden nodes without changing the purchase rules.
 
 The provisional political branch runs from Hostile Takeover through Bribe the Local Government, Bribe a Senator, Bribe the President and Stage a Coup. Silicon Mining and Drain a Lake lead to Datacenters, In Space! and then Dyson Sphere. The industrial and political branches converge on automation before the final customer.
 

@@ -1,11 +1,11 @@
 package profile
 
-// The starter engineer finishes a game in 45 seconds at 60 simulation ticks/s.
+// BuildTarget is the work in one game at 60 simulation ticks a second.
 // Keep fractional improvements in hundredths of a tick.
-const BuildTarget = 45 * 60 * 100
+var BuildTarget = Builder.Seconds * 60 * 100
 
-func (p *Player) Work() bool {
-	p.BuildWork += p.BuildRate()
+func (p *Player) Work(rate int) bool {
+	p.BuildWork += rate
 	if p.BuildWork < BuildTarget {
 		return false
 	}

@@ -21,7 +21,7 @@ For revisions, keep the original choices available. Give the new review set its 
 
 The [default coin brief](slop-token.md) uses the capsule's laughing pig stamp. The hero, counter and tiny treatments share a centered pivot and visible diameter. The six counter views also form a flip cycle for coin showers. Test the transition from counter to hero at the first payout. Keep glow and particle effects separate so the same artwork works beside a number.
 
-The [runtime art](../../assets/operations/README.md) uses the selected Gold A and Silver B masters from batch 208. Use the gold face for prices, deliveries, rewards and bursts. The silver face marks the completed research count pending the vibe-token economy. Both counters use the [paired spin brief](../../data/token_spins.json) with identical scale, phase and frame order. Reduced motion holds both at 000. Compare the three matched edge options together in View art. The Gold and silver clip in Animations uses the embedded frames. The original batch 207 is retained only as a reference.
+The [runtime art](../../assets/operations/README.md) uses the selected Gold A and Silver B masters from batch 208. Use the gold face for prices, deliveries, rewards and bursts. The silver face marks vibe tokens. Both counters use the [paired spin brief](../../data/token_spins.json) with identical scale, phase and frame order. Reduced motion holds both at 000. Compare the three matched edge options together in View art. The Gold and silver clip in Animations uses the embedded frames. The original batch 207 is retained only as a reference.
 
 ## Reading a running studio
 

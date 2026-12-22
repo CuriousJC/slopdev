@@ -1,6 +1,7 @@
 package game
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/curiousjc/slopdev/internal/profile"
@@ -31,7 +32,7 @@ func TestOpeningAgentLoop(t *testing.T) {
 		t.Fatal("skipped first agent")
 	}
 	click(t, f, "tech.marketing", "tree-buy")
-	if f.Player().Balance() != 0 || open(t, store).Player().Agents.Marketers != 1 {
+	if f.Player().Balance() != 0 || open(t, store).Player().Agents.Count("marketing") != 1 {
 		t.Fatal("first research did not fund agent")
 	}
 	click(t, f, "operations")
@@ -67,7 +68,7 @@ func TestHireMarketing(t *testing.T) {
 		t.Fatal("charged on inspection")
 	}
 	click(t, f, "role.marketing", "hire-worker")
-	if f.Screen != screens.Operations || f.Player().Balance() != 0 || f.Player().Agents.Marketers != 2 {
+	if f.Screen != screens.Operations || f.Player().Balance() != 0 || f.Player().Agents.Count("marketing") != 2 {
 		t.Fatal("hire")
 	}
 	click(t, f, "research")
@@ -79,7 +80,7 @@ func TestHireMarketing(t *testing.T) {
 	}
 	click(t, f, "settings")
 	saved := open(t, store).Player()
-	if saved.Agents != f.Player().Agents || saved.Balance() != 1 || saved.Agents.HirePrice("marketing") != 4 {
+	if !reflect.DeepEqual(saved.Agents, f.Player().Agents) || saved.Balance() != 1 || saved.Agents.HirePrice("marketing") != 4 {
 		t.Fatal("reload")
 	}
 }
@@ -115,7 +116,7 @@ func TestHireRollback(t *testing.T) {
 	click(t, f, "play", "research", "tech.marketing", "tree-buy", "operations", "role.marketing")
 	f.store.Root += "/machine.json"
 	click(t, f, "hire-worker")
-	if f.Screen != screens.SaveError || f.Player().Balance() != 2 || f.Player().Agents.Marketers != 1 {
+	if f.Screen != screens.SaveError || f.Player().Balance() != 2 || f.Player().Agents.Count("marketing") != 1 {
 		t.Fatal("failed hire committed")
 	}
 }

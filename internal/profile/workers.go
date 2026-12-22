@@ -1,67 +1,62 @@
 package profile
 
+import (
+	"maps"
+
+	"github.com/curiousjc/slopdev/data"
+	"github.com/curiousjc/slopdev/internal/research"
+)
+
 // The same per-unit terms drive previews, hiring, production and payroll.
-// Build and Marketing are additive percentage points of base output.
-type Job struct {
-	PriceStep, Upkeep, Build, Marketing int
-}
+type Job = data.Worker
 
-var jobs = map[string]Job{
-	"marketing": {2, AgentCost, 0, 0},
-	"artist":    {2, AgentCost, 10, 10},
-	"engineer":  {4, 2, 25, 0},
-	"marketer":  {4, 2, 0, 25},
-	"designer":  {4, 2, 15, 15},
-}
-
+// JobFor finds a worker the player can hire. Pending workers have no job yet.
 func JobFor(id string) (Job, bool) {
-	j, ok := jobs[id]
-	return j, ok
+	w, ok := research.Worker(id)
+	return w, ok && w.Pending == ""
 }
 
-func (a *Agents) headcount(id string) *int {
-	switch id {
-	case "marketing":
-		return &a.Marketers
-	case "artist":
-		return &a.Artists
-	case "engineer":
-		return &a.MeatEngineers
-	case "marketer":
-		return &a.MeatMarketers
-	case "designer":
-		return &a.MeatArtists
+func mustWorker(id string) data.Worker {
+	w, ok := research.Worker(id)
+	if !ok {
+		panic("workers.json: missing " + id)
 	}
-	return nil
+	return w
 }
 
+// Count includes the starting engineer, who belongs to every studio.
 func (a Agents) Count(id string) int {
-	if n := a.headcount(id); n != nil {
-		return *n
+	if id == "builder" {
+		return Builder.Included + a.Hired[id]
 	}
-	return 0
+	return a.Hired[id]
 }
 
+// hire copies the map so a failed save can restore the previous player.
+func (a *Agents) hire(id string, n int) {
+	next := make(map[string]int, len(a.Hired)+1)
+	maps.Copy(next, a.Hired)
+	next[id] += n
+	a.Hired = next
+}
+
+// Units supplied with research never raise the price of the next one.
 func (a Agents) HirePrice(id string) int {
-	paid := a.Count(id)
-	if id == "marketing" {
-		paid-- // first unit was included in research
-	}
-	return jobs[id].PriceStep * (1 + max(0, paid))
+	w, _ := research.Worker(id)
+	return w.PriceStep * (1 + max(0, a.Count(id)-w.Included))
 }
 
 func (a Agents) Bill() int {
-	bill := AgentCost // starter engineer
-	for id, j := range jobs {
-		bill += a.Count(id) * j.Upkeep
+	bill := 0
+	for _, w := range data.Workers {
+		bill += a.Count(w.ID) * w.Upkeep
 	}
 	return bill
 }
 
 func (p *Player) Hire(id string) bool {
 	a := &p.Agents
-	count := a.headcount(id)
-	if count == nil || !p.Research.Owned(id) || a.Paused() {
+	if _, ok := JobFor(id); !ok || !p.Research.Unlocked(id) || a.Paused() {
 		return false
 	}
 	price := a.HirePrice(id)
@@ -69,20 +64,29 @@ func (p *Player) Hire(id string) bool {
 		return false
 	}
 	a.Spent += price
-	*count++
+	a.hire(id, 1)
 	return true
 }
 
+// BuildRate and MarketingRate are percentages of base speed.
 func (p *Player) BuildRate() int {
-	a := &p.Agents
-	return p.Research.BuildRate() + a.Artists*jobs["artist"].Build + a.MeatArtists*jobs["designer"].Build + a.MeatEngineers*jobs["engineer"].Build
+	rate := 100 + p.Research.Bonus(data.Build)
+	for _, w := range data.Workers {
+		rate += p.Agents.Count(w.ID) * w.Build
+	}
+	return rate
 }
 
-func (a *Agents) MarketingRate() int {
-	return 100 + a.Artists*jobs["artist"].Marketing + a.MeatArtists*jobs["designer"].Marketing + a.MeatMarketers*jobs["marketer"].Marketing
+func (p *Player) MarketingRate() int {
+	rate := 100 + p.Research.Bonus(data.Marketing)
+	for _, w := range data.Workers {
+		rate += p.Agents.Count(w.ID) * w.Marketing
+	}
+	return rate
 }
 
-func (a *Agents) BeatSeconds() int {
-	rate := max(1, a.Marketers) * a.MarketingRate() * 60
+func (p *Player) BeatSeconds() int {
+	a := p.Agents
+	rate := max(1, a.Count("marketing")) * p.MarketingRate() * 60
 	return ((MarketingBeat-a.Progress)*100 - a.Fraction + rate - 1) / rate
 }

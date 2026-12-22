@@ -1,64 +1,53 @@
-// Package research owns the prototype tree, provisional prices and purchase rules.
+// Package research owns the purchase rules for the tree in data/research.json.
 package research
 
-import "maps"
+import (
+	"maps"
 
-type Node struct {
-	ID, Kind                 string
-	Column, Row, Cost, Vibes int
-	Requires                 []string
-}
+	"github.com/curiousjc/slopdev/data"
+)
 
-// Columns run left to right. Every prerequisite must be in an earlier column.
-var Tree = []Node{
-	{"engineering", "pig", 0, 0, 0, 0, nil},
-	{"marketing", "pig", 0, 2, 1, 0, nil},
-	{"engineer", "human", 1, 0, 3, 1, []string{"engineering", "marketing"}},
-	{"artist", "pig", 1, 1, 2, 0, []string{"engineering", "marketing"}},
-	{"marketer", "human", 1, 2, 3, 1, []string{"marketing"}},
-	{"cache", "chip", 2, 0, 1, 0, []string{"engineering", "marketing"}},
-	{"designer", "human", 2, 1, 3, 1, []string{"artist"}},
-	{"cletus", "chip", 2, 2, 1, 1, []string{"marketing"}},
-	{"reddit", "pig", 2, 3, 1, 1, []string{"marketing"}},
-	{"architecture", "chip", 3, 0, 2, 1, []string{"cache"}},
-	{"harness", "chip", 3, 1, 2, 1, []string{"cache", "artist"}},
-	{"bistro", "chip", 3, 2, 2, 1, []string{"cletus"}},
-	{"tiktok", "pig", 3, 3, 2, 1, []string{"reddit"}},
-	{"servers", "server", 4, 0, 3, 1, []string{"architecture"}},
-	{"parallel", "chip", 4, 1, 2, 1, []string{"harness"}},
-	{"mun", "chip", 4, 2, 3, 1, []string{"bistro"}},
-	{"prompt", "human", 4, 3, 3, 1, []string{"bistro"}},
-	{"hiring", "human", 5, 0, 3, 1, []string{"servers", "parallel"}},
-	{"consultants", "pig", 5, 1, 3, 1, []string{"parallel", "mun"}},
-	{"offline", "server", 5, 2, 3, 1, []string{"mun"}},
-	{"machine", "robot", 6, 0, 4, 1, []string{"hiring", "engineer"}},
-	{"datacenter", "server", 6, 1, 4, 1, []string{"consultants", "engineer", "designer"}},
-	{"takeover", "human", 6, 2, 4, 1, []string{"hiring", "marketer"}},
-	{"acquire", "robot", 7, 0, 4, 1, []string{"machine"}},
-	{"forest", "server", 7, 1, 4, 1, []string{"datacenter"}},
-	{"local", "human", 7, 2, 4, 1, []string{"takeover", "datacenter"}},
-	{"silicon", "robot", 8, 0, 5, 1, []string{"acquire"}},
-	{"lake", "server", 8, 1, 4, 1, []string{"forest", "local"}},
-	{"senator", "human", 8, 2, 5, 1, []string{"local"}},
-	{"procure", "robot", 9, 0, 5, 1, []string{"silicon"}},
-	{"space", "orbit", 9, 1, 5, 1, []string{"silicon", "lake"}},
-	{"president", "human", 9, 2, 5, 1, []string{"senator"}},
-	{"harvest", "robot", 10, 0, 6, 1, []string{"procure"}},
-	{"dyson", "orbit", 10, 1, 6, 1, []string{"space"}},
-	{"coup", "human", 10, 2, 6, 1, []string{"president"}},
-	{"integrate", "robot", 11, 0, 6, 1, []string{"harvest", "dyson"}},
-	{"automation", "robot", 11, 2, 6, 1, []string{"dyson", "coup"}},
-	{"last", "orbit", 12, 1, 7, 1, []string{"integrate", "automation"}},
-	{"end", "orbit", 13, 1, 8, 1, []string{"last"}},
-}
+type Node = data.Node
+
+// Tree is data/research.json in file order, which is also a legal purchase order.
+var Tree = data.Nodes
+
+var index = func() map[string]Node {
+	m := map[string]Node{}
+	for _, n := range Tree {
+		m[n.ID] = n
+	}
+	return m
+}()
 
 func Find(id string) (Node, bool) {
-	for _, n := range Tree {
-		if n.ID == id {
-			return n, true
+	n, ok := index[id]
+	return n, ok
+}
+
+// Closure lists every purchase needed to own the given nodes, in file order.
+func Closure(ids ...string) []string {
+	need := map[string]bool{}
+	var visit func(string)
+	visit = func(id string) {
+		if need[id] || id == "engineering" {
+			return
+		}
+		need[id] = true
+		for _, req := range index[id].Requires {
+			visit(req)
 		}
 	}
-	return Node{}, false
+	for _, id := range ids {
+		visit(id)
+	}
+	var out []string
+	for _, n := range Tree {
+		if need[n.ID] {
+			out = append(out, n.ID)
+		}
+	}
+	return out
 }
 
 // Purchases record the actual price paid so tuning changes never reprice a save.

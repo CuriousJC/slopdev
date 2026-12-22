@@ -64,6 +64,11 @@ func (p Player) Balance() int {
 	return balance - p.Agents.Spent
 }
 
+// Fresh is a player who has never pressed Play.
+func Fresh(lang string) Player {
+	return Player{Version: 1, Bindings: Defaults(), Language: lang, Awards: map[string]bool{}}
+}
+
 type Store struct{ Root string }
 
 func read(path string, dst any) error {
@@ -168,7 +173,7 @@ func loadPlayer(path, lang string) (Player, bool, error) {
 		Confirm, Cancel int
 	}
 	if err := read(path, &record); errors.Is(err, os.ErrNotExist) {
-		return Player{Version: 1, Bindings: Defaults(), Language: lang, Awards: map[string]bool{}}, false, nil
+		return Fresh(lang), false, nil
 	} else if err != nil {
 		return Player{}, false, err
 	}
@@ -187,10 +192,7 @@ func loadPlayer(path, lang string) (Player, bool, error) {
 		}
 		remaining -= paid
 	}
-	// Old studios could research Cache first or own Marketing without a hire.
-	if p.Research.Owned("marketing") && p.Agents.Marketers == 0 {
-		p.Agents.Marketers = 1
-	}
+	p.supplyIncluded()
 	if !p.Agents.valid(p, remaining) {
 		return p, false, fmt.Errorf("invalid agent record in %s", path)
 	}

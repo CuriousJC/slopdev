@@ -87,7 +87,7 @@ func TestEarlyTeam(t *testing.T) {
 		}
 	}
 	p = open(t, store).Player()
-	if p.Vibes() != 0 || p.VibesSpent != 3 || p.Balance() != 14 || p.BuildRate() != 150 || p.Agents.MarketingRate() != 150 || p.Agents.Bill() != 9 {
+	if p.Vibes() != 0 || p.VibesSpent != 3 || p.Balance() != 14 || p.BuildRate() != 150 || p.MarketingRate() != 150 || p.Agents.Bill() != 9 {
 		t.Fatalf("unexpected saved team %+v", p)
 	}
 }
@@ -96,7 +96,7 @@ func TestResearchChangesOperations(t *testing.T) {
 	f := open(t, profile.Store{Root: t.TempDir()})
 	f.Player().Clicks = 36
 	click(t, f, "play", "research", "tech.marketing", "tree-buy", "tech.cache", "tree-buy")
-	if f.award.ID != "cache" || f.Player().Research.BuildRate() != 110 {
+	if f.award.ID != "cache" || f.Player().BuildRate() != 110 {
 		t.Fatal("missing speed bonus")
 	}
 	work := f.Player().BuildWork

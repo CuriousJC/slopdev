@@ -1,0 +1,15 @@
+[
+  {"id": "new-studio", "note": "The opening: -10 tokens, no sales, the pig's greeting.", "screen": "operations"},
+  {"id": "second-sale", "note": "One click from the second sale. Payroll starts when it lands.", "screen": "operations", "clicks": 5},
+  {"id": "first-agent", "note": "Enough gold for the first Marketing Agent.", "screen": "research", "clicks": 33, "gold": 1},
+  {"id": "first-choices", "note": "Marketing Agent owned, with money for either an artist or the first meat hires.", "screen": "research", "research": ["marketing"], "gold": 12, "vibes": 2, "games": 3},
+  {"id": "payday", "note": "Five seconds until a bill the studio cannot cover.", "screen": "operations", "hired": {"marketing": 3, "artist": 1}, "gold": 1, "games": 4, "bill": 5},
+  {"id": "shortage", "note": "Out of tokens. Click Marketing to pay the bill and restart.", "screen": "operations", "hired": {"marketing": 3, "artist": 1}, "gold": 1, "games": 4, "bill": 0},
+  {"id": "full-team", "note": "Every hireable role on the board, with every wire and bonus showing.", "screen": "operations", "hired": {"marketing": 4, "artist": 2, "engineer": 2, "marketer": 2, "designer": 2}, "gold": 200, "vibes": 5, "games": 20},
+  {"id": "mid-game", "note": "A steady playthrough that just bought Dedicated Servers.", "screen": "research", "after": "servers"},
+  {"id": "robots", "note": "Slop-Machines researched. The tile appears but does nothing yet.", "screen": "operations", "after": "machine"},
+  {"id": "late-game", "note": "A steady playthrough that just bought the Dyson Sphere.", "screen": "research", "after": "dyson"},
+  {"id": "tree-complete", "note": "Everything researched, including The End.", "screen": "research", "after": "end"},
+  {"id": "last-customer", "note": "One consumer left. The final choice, confirmation, ending and recap.", "screen": "operations", "finale": {"consumers": 1, "games": 4127, "tokensEarned": 8371102, "research": 114, "technologies": 117}},
+  {"id": "recap", "note": "A finished studio.", "screen": "operations", "finale": {"consumers": 0, "games": 4127, "tokensEarned": 8371102, "research": 114, "technologies": 117}}
+]

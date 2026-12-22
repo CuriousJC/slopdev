@@ -179,9 +179,9 @@ func (r Renderer) Studio(dst *ebiten.Image, p Page, o Opening, board BoardView, 
 			pill(dst, image.Rect(-54, -240, 54, -180).Add(at), color.RGBA{206, 34, 58, 255})
 			r.print(dst, Label{"−" + strconv.Itoa(cost), at.X, at.Y - 211, 37, 95, false}, white)
 		}
-		charge(board.Engineer(), profile.AgentCost)
-		if player.Agents.Marketers > 0 {
-			charge(board.Marketer(), player.Agents.Marketers*profile.AgentCost)
+		charge(board.Engineer(), player.Agents.Count("builder")*profile.Builder.Upkeep)
+		if n := player.Agents.Count("marketing"); n > 0 {
+			charge(board.Marketer(), n*profile.Marketer.Upkeep)
 		}
 		for _, b := range p.Buttons {
 			id := strings.TrimPrefix(b.ID, "role.")
@@ -198,7 +198,7 @@ func (r Renderer) Studio(dst *ebiten.Image, p Page, o Opening, board BoardView, 
 	r.medallion(dst, tx, ty, scale, active && clicks != firstSale, w("button"))
 	if scale > .2 {
 		count := clicks % firstSale
-		if clicks > 0 && count == 0 && (player.Agents.Marketers == 0 || elapsed < saleArrival) {
+		if clicks > 0 && count == 0 && (player.Agents.Count("marketing") == 0 || elapsed < saleArrival) {
 			count = firstSale
 		}
 		pill(dst, image.Rect(-180, 206, 180, 256).Add(tile), navy)

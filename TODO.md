@@ -35,9 +35,11 @@ Use the [new game checklist](docs/new-game-checklist.md) for shared practices. K
 - [ ] Add a controller focus map and enforce centralized input reads in automated tests.
 - [ ] Add an audio audition screen and animation gallery using real assets and timing.
 - [ ] Add pseudo-localization, a live wording editor, glyph coverage and long-text layout checks.
-- [ ] Validate catalogs, references, assets, English keys and all translated placeholders in CI.
+- [x] Move workers and research into strict JSON catalogs, checked with their words, art and links in CI.
+- [ ] Check every kind of translated placeholder in CI. Only %d is counted now.
 - [ ] Add opt-in event tracing and timed captures, including an unattended exit option. Keep private profile data out of reports.
-- [ ] Test gameplay from deterministic checkpoints and replay recorded commands through the UI and headless simulation.
+- [x] Open the game at any point from named scenarios, and simulate complete playthroughs without a window.
+- [ ] Replay recorded commands through the UI and headless simulation.
 
 ## Distribution after CI
 
